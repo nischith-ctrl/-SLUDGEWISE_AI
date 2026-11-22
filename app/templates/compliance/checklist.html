@@ -1,0 +1,220 @@
+{% extends 'base.html' %}
+
+{% block title %}Compliance Checklist | SLUDGEWISE AI{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+    <!-- Breadcrumb & Header -->
+    <div class="row align-items-center mb-4">
+        <div class="col-lg-8">
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <a href="{{ url_for('compliance.index') }}" class="text-muted text-xs text-decoration-none">
+                    <i class="bi bi-arrow-left me-1"></i>Compliance Console
+                </a>
+                <span class="text-muted text-xs">/</span>
+                <span class="text-brand text-xs fw-bold">Statutory Checklist</span>
+            </div>
+            <h3 class="fw-bold mb-1 text-white">SPCB / CPCB Statutory Compliance Checklist</h3>
+            <p class="text-muted mb-0 small">
+                Verify compliance obligations across characterisation, yard holding, hazardous transport, and final destruction.
+            </p>
+        </div>
+        <div class="col-lg-4 text-end">
+            <a href="{{ url_for('compliance.checklist_new') }}" class="btn btn-brand btn-sm text-dark fw-bold">
+                <i class="bi bi-plus-lg me-1"></i>Add Compliance Task
+            </a>
+            <a href="{{ url_for('reports.export_pdf', report_type='compliance') }}" class="btn btn-outline-danger btn-sm">
+                <i class="bi bi-file-earmark-pdf me-1"></i>Export PDF
+            </a>
+            <a href="{{ url_for('reports.export_excel', report_type='compliance') }}" class="btn btn-outline-success btn-sm">
+                <i class="bi bi-file-earmark-excel me-1"></i>Export Excel
+            </a>
+        </div>
+    </div>
+
+    <!-- Filter Toolbar -->
+    <div class="card bg-darker border-secondary border-opacity-25 shadow mb-4">
+        <div class="card-body p-3">
+            <form method="GET" action="{{ url_for('compliance.checklist') }}" class="row g-2 align-items-center">
+                <div class="col-md-3">
+                    <select name="category" class="form-select form-select-sm bg-dark text-white border-secondary">
+                        <option value="">-- All Four Pillars --</option>
+                        <option value="Sludge Characterisation" {% if category_filter == 'Sludge Characterisation' %}selected{% endif %}>1. Sludge Characterisation</option>
+                        <option value="Storage and Handling" {% if category_filter == 'Storage and Handling' %}selected{% endif %}>2. Storage and Handling</option>
+                        <option value="Transportation" {% if category_filter == 'Transportation' %}selected{% endif %}>3. Transportation</option>
+                        <option value="Disposal" {% if category_filter == 'Disposal' %}selected{% endif %}>4. Disposal &amp; Valorisation</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select name="status" class="form-select form-select-sm bg-dark text-white border-secondary">
+                        <option value="">-- All Statuses --</option>
+                        <option value="Complete" {% if status_filter == 'Complete' %}selected{% endif %}>Complete</option>
+                        <option value="Pending" {% if status_filter == 'Pending' %}selected{% endif %}>Pending</option>
+                        <option value="Requires Review" {% if status_filter == 'Requires Review' %}selected{% endif %}>Requires Review</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select name="plant_id" class="form-select form-select-sm bg-dark text-white border-secondary">
+                        <option value="">-- All Facilities --</option>
+                        {% for p in plants %}
+                        <option value="{{ p.id }}" {% if selected_plant_id == p.id %}selected{% endif %}>{{ p.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-brand btn-sm text-dark fw-bold w-100">
+                        <i class="bi bi-funnel me-1"></i>Filter Checklist
+                    </button>
+                    <a href="{{ url_for('compliance.checklist') }}" class="btn btn-outline-secondary btn-sm" title="Clear Filters">
+                        <i class="bi bi-x"></i>
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Checklist Table -->
+    <div class="card bg-darker border-secondary border-opacity-25 shadow">
+        <div class="card-header bg-dark border-secondary border-opacity-25 py-3 d-flex justify-content-between align-items-center">
+            <h6 class="mb-0 text-white fw-bold">
+                <i class="bi bi-check2-all text-brand me-2"></i>Active Compliance Obligations ({{ items|length }} Items)
+            </h6>
+            <span class="badge bg-secondary text-xxs">Internal Audit Trail Enabled</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-dark table-hover mb-0 text-xs align-middle">
+                    <thead class="table-light text-dark text-xxs text-uppercase">
+                        <tr>
+                            <th class="ps-3">Category</th>
+                            <th>Checklist Item &amp; Statutory Criteria</th>
+                            <th>Status</th>
+                            <th>Assigned Officer</th>
+                            <th>Due / Review Date</th>
+                            <th>Verified Evidence / Notes</th>
+                            <th class="text-end pe-3">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if items %}
+                            {% for item in items %}
+                            <tr>
+                                <td class="ps-3">
+                                    <span class="badge {% if item.category == 'Sludge Characterisation' %}bg-info text-dark{% elif item.category == 'Storage and Handling' %}bg-warning text-dark{% elif item.category == 'Transportation' %}bg-primary{% else %}bg-success{% endif %} text-xxs">
+                                        {{ item.category }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="fw-bold text-white fs-6">{{ item.title }}</div>
+                                    <div class="text-xxs text-muted mt-1">{{ item.description }}</div>
+                                    {% if item.rule %}
+                                    <div class="text-xxs text-brand mt-1">
+                                        <i class="bi bi-book me-1"></i>{{ item.rule.legal_reference }}
+                                    </div>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge {% if item.status == 'Complete' %}bg-success{% elif item.status == 'Requires Review' %}bg-warning text-dark{% else %}bg-secondary{% endif %} text-xs">
+                                        {{ item.status }}
+                                    </span>
+                                    {% if item.is_overdue %}
+                                    <span class="badge bg-danger text-xxs mt-1 d-block">Overdue</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="text-white">{{ item.assigned_user }}</span>
+                                    <div class="text-xxs text-muted">{{ item.plant.name }}</div>
+                                </td>
+                                <td>
+                                    <div class="font-monospace text-white">{{ item.due_date.strftime('%d-%b-%Y') if item.due_date else 'N/A' }}</div>
+                                    {% if item.review_date %}
+                                    <div class="text-xxs text-info">Review: {{ item.review_date.strftime('%d-%b-%Y') }}</div>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if item.evidence_notes %}
+                                        <div class="text-white text-truncate" style="max-width: 180px;" title="{{ item.evidence_notes }}">
+                                            {{ item.evidence_notes }}
+                                        </div>
+                                    {% else %}
+                                        <span class="text-muted fst-italic text-xxs">No evidence notes attached</span>
+                                    {% endif %}
+                                    {% if item.evidence_document %}
+                                        <div class="mt-1">
+                                            <a href="{{ url_for('lifecycle.serve_document', filename=item.evidence_document.stored_filename) }}" target="_blank" class="badge bg-dark border border-secondary text-info text-decoration-none">
+                                                <i class="bi bi-paperclip me-1"></i>View Doc
+                                            </a>
+                                        </div>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end pe-3">
+                                    <button class="btn btn-outline-brand btn-xs" data-bs-toggle="modal" data-bs-target="#updateModal{{ item.id }}">
+                                        <i class="bi bi-pencil-square me-1"></i>Update
+                                    </button>
+                                </td>
+                            </tr>
+
+                            <!-- Modal: Update Checklist Item -->
+                            <div class="modal fade" id="updateModal{{ item.id }}" tabindex="-1">
+                                <div class="modal-dialog">
+                                    <div class="modal-content bg-darker text-white border-secondary">
+                                        <div class="modal-header bg-dark border-secondary">
+                                            <h5 class="modal-title fs-6 fw-bold text-brand">Update Compliance Task: {{ item.title }}</h5>
+                                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <form action="{{ url_for('compliance.checklist_update', item_id=item.id) }}" method="POST" enctype="multipart/form-data">
+                                            <div class="modal-body">
+                                                <div class="p-2 bg-dark rounded border border-secondary border-opacity-25 mb-3 text-xxs text-muted">
+                                                    <strong>Statutory Criteria:</strong> {{ item.description }}
+                                                </div>
+                                                <div class="row g-3">
+                                                    <div class="col-md-6">
+                                                        <label class="form-label text-xs text-muted fw-bold">Compliance Status *</label>
+                                                        <select name="status" class="form-select form-select-sm bg-dark text-white border-secondary" required>
+                                                            <option value="Complete" {% if item.status == 'Complete' %}selected{% endif %}>Complete</option>
+                                                            <option value="Pending" {% if item.status == 'Pending' %}selected{% endif %}>Pending</option>
+                                                            <option value="Requires Review" {% if item.status == 'Requires Review' %}selected{% endif %}>Requires Review</option>
+                                                        </select>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <label class="form-label text-xs text-muted fw-bold">Next Review Date</label>
+                                                        <input type="date" name="review_date" class="form-control form-control-sm bg-dark text-white border-secondary" value="{{ item.review_date.strftime('%Y-%m-%d') if item.review_date else '' }}">
+                                                    </div>
+                                                    <div class="col-12">
+                                                        <label class="form-label text-xs text-muted fw-bold">Verified Evidence Summary</label>
+                                                        <textarea name="evidence_notes" rows="2" class="form-control form-control-sm bg-dark text-white border-secondary" placeholder="e.g. NABL report #TR-2026/89 verifies heavy metals below Schedule II limits.">{{ item.evidence_notes or '' }}</textarea>
+                                                    </div>
+                                                    <div class="col-12">
+                                                        <label class="form-label text-xs text-muted fw-bold">Attach Supporting Evidence Document (PDF, Image)</label>
+                                                        <input type="file" name="evidence_file" class="form-control form-control-sm bg-dark text-white border-secondary" accept=".pdf,.png,.jpg,.jpeg">
+                                                    </div>
+                                                    <div class="col-12">
+                                                        <label class="form-label text-xs text-muted fw-bold">Audit Remarks / Justification</label>
+                                                        <input type="text" name="remarks" class="form-control form-control-sm bg-dark text-white border-secondary" placeholder="e.g. Verified by Environmental Officer Rajesh Sharma during quarterly audit.">
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer bg-dark border-secondary">
+                                                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                                                <button type="submit" class="btn btn-brand btn-sm text-dark fw-bold">Save &amp; Log Audit Entry</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="7" class="text-center py-4 text-muted text-xs">
+                                    <i class="bi bi-info-circle fs-3 d-block mb-2 text-secondary"></i>
+                                    No compliance checklist items match the selected filter.
+                                </td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

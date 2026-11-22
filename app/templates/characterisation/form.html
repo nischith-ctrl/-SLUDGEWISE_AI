@@ -1,0 +1,285 @@
+{% extends "base.html" %}
+
+{% block title %}New Sludge Laboratory Analysis | SLUDGEWISE AI{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+            <div>
+                <a href="{{ url_for('characterisation.index') }}" class="btn btn-sm btn-outline-secondary mb-2">
+                    <i class="bi bi-arrow-left me-1"></i>Back to Lab Registry
+                </a>
+                <h4 class="fw-bold text-dark mb-0">
+                    <i class="bi bi-file-earmark-medical-fill text-primary me-2"></i>New Sludge Laboratory Test Entry
+                </h4>
+                <p class="text-muted text-sm mb-0">Record full chemical characterization and check CPCB Schedule II threshold compliance.</p>
+            </div>
+            <span class="badge bg-success-subtle text-success border border-success-subtle">
+                Rule-Based Compliance Verification
+            </span>
+        </div>
+
+        <div class="card border-0 shadow-sm rounded-3">
+            <div class="card-body p-4 bg-white">
+                <form method="POST" action="{{ url_for('characterisation.new') }}" enctype="multipart/form-data">
+                    
+                    <!-- Section 1: Sample & Administrative Details -->
+                    <h6 class="fw-bold text-dark text-uppercase border-bottom pb-2 mb-3">
+                        <i class="bi bi-card-text text-primary me-2"></i>1. Sample Identification & Administrative Metadata
+                    </h6>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-4">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Industrial Facility *</label>
+                            <select name="plant_id" class="form-select" required>
+                                {% for p in plants %}
+                                    <option value="{{ p.id }}" {% if default_plant and default_plant.id == p.id %}selected{% endif %}>
+                                        {{ p.name }} ({{ p.industry_type }})
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Associated Sludge Batch (Optional)</label>
+                            <select name="batch_id" class="form-select">
+                                <option value="">-- Standalone Analytical Sample --</option>
+                                {% for b in batches %}
+                                    <option value="{{ b.id }}">Batch {{ b.batch_code }} ({{ b.sludge_type }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Sample ID / Code</label>
+                            <input type="text" name="sample_code" class="form-control font-mono" placeholder="Auto-generated if empty (e.g. LAB-202611-01A)">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Sampling / Test Date *</label>
+                            <input type="date" name="test_date" class="form-control" value="{{ now().date() if now is defined else '' }}" id="labTestDate" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Testing Laboratory *</label>
+                            <input type="text" name="lab_name" class="form-control" value="Central Analytical Laboratory" placeholder="Laboratory Name & Accreditation" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Testing Officer / Chemist</label>
+                            <input type="text" name="tested_by" class="form-control" value="{{ current_user.full_name }}" placeholder="Chemist Name">
+                        </div>
+                    </div>
+
+                    <!-- Section 2: Physico-Chemical Parameters -->
+                    <h6 class="fw-bold text-dark text-uppercase border-bottom pb-2 mb-3">
+                        <i class="bi bi-droplet-half text-primary me-2"></i>2. Physico-Chemical & Organic Properties
+                    </h6>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-3">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">pH *</label>
+                            <div class="input-group">
+                                <input type="number" step="0.01" min="0" max="14" name="ph" value="7.2" class="form-control font-mono" required>
+                                <span class="input-group-text bg-light text-muted text-xs">pH units</span>
+                            </div>
+                            <div class="form-text text-xxs">Permissible: 6.5 - 8.5</div>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Moisture Content *</label>
+                            <div class="input-group">
+                                <input type="number" step="0.1" min="0" max="100" name="moisture_pct" id="lab_moisture" value="95.5" class="form-control font-mono" required>
+                                <span class="input-group-text bg-light text-muted text-xs">%</span>
+                            </div>
+                            <div class="form-text text-xxs">Raw slurry moisture</div>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Total Solids (DS) *</label>
+                            <div class="input-group">
+                                <input type="number" step="0.1" min="0" max="100" name="total_solids_pct" id="lab_ts" value="4.5" class="form-control font-mono" required>
+                                <span class="input-group-text bg-light text-muted text-xs">%</span>
+                            </div>
+                            <div class="form-text text-xxs">100 - Moisture %</div>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Total Suspended Solids</label>
+                            <div class="input-group">
+                                <input type="number" step="1" min="0" name="tss_mg_l" value="35000" class="form-control font-mono">
+                                <span class="input-group-text bg-light text-muted text-xs">mg/L</span>
+                            </div>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Chemical Oxygen Demand (COD)</label>
+                            <div class="input-group">
+                                <input type="number" step="1" min="0" name="cod_mg_kg" value="42000" class="form-control font-mono">
+                                <span class="input-group-text bg-light text-muted text-xs">mg/kg DS</span>
+                            </div>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Oil & Grease *</label>
+                            <div class="input-group">
+                                <input type="number" step="0.1" min="0" name="oil_grease_mg_kg" value="95" class="form-control font-mono" required>
+                                <span class="input-group-text bg-light text-muted text-xs">mg/kg DS</span>
+                            </div>
+                            <div class="form-text text-xxs">Threshold: &lt; 150 mg/kg</div>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Phenolic Compounds *</label>
+                            <div class="input-group">
+                                <input type="number" step="0.1" min="0" name="phenol_mg_kg" value="2.1" class="form-control font-mono" required>
+                                <span class="input-group-text bg-light text-muted text-xs">mg/kg DS</span>
+                            </div>
+                            <div class="form-text text-xxs">Threshold: &le; 10 mg/kg</div>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Reactive Sulphide *</label>
+                            <div class="input-group">
+                                <input type="number" step="0.1" min="0" name="sulphide_mg_kg" value="12.0" class="form-control font-mono" required>
+                                <span class="input-group-text bg-light text-muted text-xs">mg/kg DS</span>
+                            </div>
+                            <div class="form-text text-xxs">Threshold: &le; 50 mg/kg</div>
+                        </div>
+                    </div>
+
+                    <!-- Section 3: Heavy Metals Quantification (CPCB Sched II) -->
+                    <h6 class="fw-bold text-dark text-uppercase border-bottom pb-2 mb-3 d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-radioactive text-danger me-2"></i>3. Heavy Metals Quantification (mg/kg dry basis)</span>
+                        <span class="badge bg-danger-subtle text-danger text-xxs">CPCB Schedule II Limits</span>
+                    </h6>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-3">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Total Chromium (Cr) *</label>
+                            <div class="input-group">
+                                <input type="number" step="0.01" min="0" name="chromium_cr" value="12.5" class="form-control font-mono" required>
+                                <span class="input-group-text bg-light text-muted text-xs">mg/kg</span>
+                            </div>
+                            <div class="form-text text-xxs text-danger">Limit: &le; 50.0 mg/kg</div>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Lead (Pb) *</label>
+                            <div class="input-group">
+                                <input type="number" step="0.01" min="0" name="lead_pb" value="8.2" class="form-control font-mono" required>
+                                <span class="input-group-text bg-light text-muted text-xs">mg/kg</span>
+                            </div>
+                            <div class="form-text text-xxs text-danger">Limit: &le; 50.0 mg/kg</div>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Cadmium (Cd) *</label>
+                            <div class="input-group">
+                                <input type="number" step="0.01" min="0" name="cadmium_cd" value="1.2" class="form-control font-mono" required>
+                                <span class="input-group-text bg-light text-muted text-xs">mg/kg</span>
+                            </div>
+                            <div class="form-text text-xxs text-danger">Limit: &le; 5.0 mg/kg</div>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Nickel (Ni) *</label>
+                            <div class="input-group">
+                                <input type="number" step="0.01" min="0" name="nickel_ni" value="14.0" class="form-control font-mono" required>
+                                <span class="input-group-text bg-light text-muted text-xs">mg/kg</span>
+                            </div>
+                            <div class="form-text text-xxs text-danger">Limit: &le; 50.0 mg/kg</div>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Zinc (Zn) *</label>
+                            <div class="input-group">
+                                <input type="number" step="0.01" min="0" name="zinc_zn" value="160.0" class="form-control font-mono" required>
+                                <span class="input-group-text bg-light text-muted text-xs">mg/kg</span>
+                            </div>
+                            <div class="form-text text-xxs text-danger">Limit: &le; 250.0 mg/kg</div>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Copper (Cu) *</label>
+                            <div class="input-group">
+                                <input type="number" step="0.01" min="0" name="copper_cu" value="62.0" class="form-control font-mono" required>
+                                <span class="input-group-text bg-light text-muted text-xs">mg/kg</span>
+                            </div>
+                            <div class="form-text text-xxs text-danger">Limit: &le; 100.0 mg/kg</div>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Arsenic (As) *</label>
+                            <div class="input-group">
+                                <input type="number" step="0.01" min="0" name="arsenic_as" value="0.75" class="form-control font-mono" required>
+                                <span class="input-group-text bg-light text-muted text-xs">mg/kg</span>
+                            </div>
+                            <div class="form-text text-xxs text-danger">Limit: &le; 5.0 mg/kg</div>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">TCLP Leachate Criteria *</label>
+                            <select name="tclp_pass" class="form-select font-mono" required>
+                                <option value="yes" selected>Pass (Non-leachable)</option>
+                                <option value="no">Fail (Leachable / Toxic)</option>
+                            </select>
+                            <div class="form-text text-xxs">Toxicity Characteristic Leaching</div>
+                        </div>
+                    </div>
+
+                    <!-- Section 4: File Upload & Remarks -->
+                    <h6 class="fw-bold text-dark text-uppercase border-bottom pb-2 mb-3">
+                        <i class="bi bi-file-earmark-arrow-up text-primary me-2"></i>4. Lab Certificate Upload & Engineering Remarks
+                    </h6>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Signed Analytical Report / Certificate</label>
+                            <input type="file" name="report_file" class="form-control" accept=".pdf,.png,.jpg,.jpeg,.xlsx,.csv">
+                            <div class="form-text text-xxs">Accepted: PDF, PNG, JPG, XLSX (Max: 16 MB). Automatically validated.</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Calorific Value (AFR Suitability)</label>
+                            <div class="input-group">
+                                <input type="number" step="10" name="calorific_value_kcal_kg" value="2100" class="form-control font-mono">
+                                <span class="input-group-text bg-light text-muted text-xs">kcal/kg</span>
+                            </div>
+                            <div class="form-text text-xxs">Threshold: &gt; 1500 kcal/kg for cement kilns</div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Laboratory Chemist Remarks & Observations</label>
+                            <textarea name="remarks" class="form-control" rows="2" placeholder="Record digest method, ICP-OES calibrated values, or notes on sample appearance..."></textarea>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="{{ url_for('characterisation.index') }}" class="btn btn-outline-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-brand fw-bold text-dark px-4">
+                            <i class="bi bi-shield-check me-1"></i>Commit & Verify Compliance
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const dEl = document.getElementById('labTestDate');
+    if (dEl && !dEl.value) {
+        dEl.value = new Date().toISOString().split('T')[0];
+    }
+
+    const moisture = document.getElementById('lab_moisture');
+    const ts = document.getElementById('lab_ts');
+
+    moisture.addEventListener('input', function() {
+        const m = parseFloat(moisture.value) || 0;
+        if (m >= 0 && m <= 100) {
+            ts.value = (100 - m).toFixed(1);
+        }
+    });
+
+    ts.addEventListener('input', function() {
+        const s = parseFloat(ts.value) || 0;
+        if (s >= 0 && s <= 100) {
+            moisture.value = (100 - s).toFixed(1);
+        }
+    });
+});
+</script>
+{% endblock %}

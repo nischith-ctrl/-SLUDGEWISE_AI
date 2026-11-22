@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block title %}Dispatch Sludge Transport - SludgeWise AI{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+    <!-- Breadcrumb & Header -->
+    <div class="row align-items-center mb-4">
+        <div class="col-lg-8">
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <a href="{{ url_for('lifecycle.transport_list') }}" class="text-muted text-xs text-decoration-none">
+                    <i class="bi bi-arrow-left me-1"></i>Transportation Dispatches
+                </a>
+                <span class="text-muted text-xs">/</span>
+                <span class="text-warning text-xs fw-bold">New Consignment</span>
+            </div>
+            <h3 class="fw-bold mb-1 text-white">Dispatch Hazardous Sludge Consignment</h3>
+            <p class="text-muted mb-0 small">
+                Validate quantities against stored inventory, assign registered transporter, and issue Form 10 hazardous waste manifest.
+            </p>
+        </div>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="card bg-darker border-secondary border-opacity-25 shadow-lg">
+                <div class="card-header bg-dark border-secondary border-opacity-25 py-3">
+                    <h6 class="mb-0 text-white fw-bold">
+                        <i class="bi bi-truck text-warning me-2"></i>Transportation Consignment Dispatch Form
+                    </h6>
+                </div>
+                <div class="card-body p-4">
+                    <form action="{{ url_for('lifecycle.transport_new') }}" method="POST" enctype="multipart/form-data">
+                        <!-- Batch Selection & Quantity -->
+                        <div class="row g-3 mb-4 p-3 bg-dark rounded border border-secondary border-opacity-25">
+                            <div class="col-md-6">
+                                <label class="form-label text-xs text-muted fw-bold">Select Stored Sludge Batch *</label>
+                                <select name="inventory_id" id="inventory_id" class="form-select form-select-sm bg-darker text-white border-secondary" required>
+                                    <option value="">-- Choose Batch from Storage --</option>
+                                    {% for inv in inventories %}
+                                    <option value="{{ inv.id }}" data-wet-mass="{{ inv.wet_mass_kg }}" {% if selected_inv_id and inv.id == selected_inv_id %}selected{% endif %}>
+                                        {{ inv.batch.batch_code if inv.batch else inv.batch_id }} - {{ inv.batch.sludge_type }} (Available: {{ "{:,.1f}".format(inv.wet_mass_kg) }} kg)
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-xs text-muted fw-bold">Dispatch Transport Quantity (kg) *</label>
+                                <div class="input-group input-group-sm">
+                                    <input type="number" step="10" min="1" name="transport_quantity_kg" id="transport_quantity_kg" 
+                                           class="form-control bg-darker text-white border-secondary font-monospace" placeholder="e.g. 8500" required>
+                                    <span class="input-group-text bg-dark border-secondary text-muted">kg</span>
+                                </div>
+                                <div class="text-xxs text-info mt-1">Must not exceed available inventory wet mass.</div>
+                            </div>
+                        </div>
+
+                        <!-- Logistics & Carrier Details -->
+                        <h6 class="text-warning fw-bold text-xs text-uppercase mb-3">
+                            <i class="bi bi-person-badge me-1"></i>Transporter &amp; Vehicle Authorisation
+                        </h6>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label text-xs text-muted fw-bold">Transporter Company Name *</label>
+                                <input type="text" name="transporter_name" class="form-control form-control-sm bg-dark text-white border-secondary" 
+                                       placeholder="e.g. Gujarat Clean Logistics Solutions Pvt Ltd" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-xs text-muted fw-bold">Vehicle Registration Number *</label>
+                                <input type="text" name="vehicle_registration" class="form-control form-control-sm bg-dark text-white border-secondary font-monospace" 
+                                       placeholder="e.g. GJ-06-AB-9921" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-xs text-muted fw-bold">Driver Name *</label>
+                                <input type="text" name="driver_name" class="form-control form-control-sm bg-dark text-white border-secondary" 
+                                       placeholder="e.g. Ramesh Kumar Patel" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-xs text-muted fw-bold">Driver Contact Number</label>
+                                <input type="text" name="driver_contact" class="form-control form-control-sm bg-dark text-white border-secondary font-monospace" 
+                                       placeholder="+91 98765 43210">
+                            </div>
+                        </div>
+
+                        <!-- Destination & Compliance Details -->
+                        <h6 class="text-warning fw-bold text-xs text-uppercase mb-3">
+                            <i class="bi bi-geo-alt me-1"></i>Destination Facility &amp; Regulatory Authorisation
+                        </h6>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label text-xs text-muted fw-bold">Destination Treatment / Disposal Facility *</label>
+                                <input type="text" name="destination_facility" class="form-control form-control-sm bg-dark text-white border-secondary" 
+                                       placeholder="e.g. UltraTech Cement Co-Processing Unit, Gujarat" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-xs text-muted fw-bold">Transporter / SPCB Authorisation Ref *</label>
+                                <input type="text" name="authorisation_details" class="form-control form-control-sm bg-dark text-white border-secondary font-monospace" 
+                                       placeholder="e.g. SPCB/HAZ-TRANS/AUTH/2026/892" required>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label text-xs text-muted fw-bold">Upload Form 10 Consignment Manifest / E-Way Bill (Optional)</label>
+                                <input type="file" name="manifest_file" class="form-control form-control-sm bg-dark text-white border-secondary" accept=".pdf,.png,.jpg,.jpeg">
+                                <div class="text-xxs text-muted mt-1">Accepted formats: PDF, PNG, JPG (Max 16MB)</div>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label text-xs text-muted fw-bold">Route &amp; Operational Notes</label>
+                                <textarea name="notes" rows="2" class="form-control form-control-sm bg-dark text-white border-secondary" 
+                                          placeholder="e.g. Direct transit via National Highway 48, driver equipped with Hazchem safety kit and emergency spill SOP."></textarea>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2">
+                            <a href="{{ url_for('lifecycle.transport_list') }}" class="btn btn-secondary btn-sm">Cancel</a>
+                            <button type="submit" class="btn btn-brand btn-sm text-dark fw-bold px-4">
+                                <i class="bi bi-truck me-1"></i>Confirm &amp; Dispatch Vehicle
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const invSelect = document.getElementById('inventory_id');
+    const qtyInput = document.getElementById('transport_quantity_kg');
+
+    function syncQuantity() {
+        const selected = invSelect.options[invSelect.selectedIndex];
+        if (selected && selected.getAttribute('data-wet-mass')) {
+            qtyInput.value = selected.getAttribute('data-wet-mass');
+        }
+    }
+
+    invSelect.addEventListener('change', syncQuantity);
+    if (!qtyInput.value) {
+        syncQuantity();
+    }
+});
+</script>
+{% endblock %}

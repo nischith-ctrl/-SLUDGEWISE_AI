@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+
+{% block title %}Add Compliance Task | SLUDGEWISE AI{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+    <div class="row align-items-center mb-4">
+        <div class="col-lg-8">
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <a href="{{ url_for('compliance.checklist') }}" class="text-muted text-xs text-decoration-none">
+                    <i class="bi bi-arrow-left me-1"></i>Checklist
+                </a>
+                <span class="text-muted text-xs">/</span>
+                <span class="text-brand text-xs fw-bold">New Obligation</span>
+            </div>
+            <h3 class="fw-bold mb-1 text-white">Register Site-Specific Compliance Task</h3>
+            <p class="text-muted mb-0 small">
+                Add a custom SPCB consent obligation, local municipal discharge clause, or plant environmental audit requirement.
+            </p>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card bg-darker border-secondary border-opacity-25 shadow">
+                <div class="card-header bg-dark border-secondary border-opacity-25 py-3">
+                    <h6 class="text-brand text-xs fw-bold mb-0">
+                        <i class="bi bi-file-earmark-plus me-1"></i>Compliance Obligation Parameters
+                    </h6>
+                </div>
+                <div class="card-body p-4">
+                    <form method="POST" action="{{ url_for('compliance.checklist_new') }}" class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label text-xs text-muted fw-bold">Operating Plant *</label>
+                            <select name="plant_id" class="form-select form-select-sm bg-dark text-white border-secondary" required>
+                                {% for p in plants %}
+                                <option value="{{ p.id }}">{{ p.name }} ({{ p.code }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-xs text-muted fw-bold">Statutory Category *</label>
+                            <select name="category" class="form-select form-select-sm bg-dark text-white border-secondary" required>
+                                <option value="Sludge Characterisation">1. Sludge Characterisation</option>
+                                <option value="Storage and Handling">2. Storage and Handling</option>
+                                <option value="Transportation">3. Transportation</option>
+                                <option value="Disposal">4. Disposal &amp; Valorisation</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label text-xs text-muted fw-bold">Checklist Item Title *</label>
+                            <input type="text" name="title" class="form-control form-control-sm bg-dark text-white border-secondary" placeholder="e.g. Quarterly KSPCB Form 4 Annual Hazardous Waste Return Submission" required>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label text-xs text-muted fw-bold">Statutory Criteria &amp; Description *</label>
+                            <textarea name="description" rows="3" class="form-control form-control-sm bg-dark text-white border-secondary" placeholder="Explain the exact statutory compliance criteria, testing thresholds, or filing instructions." required></textarea>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-xs text-muted fw-bold">Assigned Responsible Officer *</label>
+                            <input type="text" name="assigned_user" class="form-control form-control-sm bg-dark text-white border-secondary" value="Environmental Safety Officer" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-xs text-muted fw-bold">Initial Due Date</label>
+                            <input type="date" name="due_date" class="form-control form-control-sm bg-dark text-white border-secondary">
+                        </div>
+                        <div class="col-12 text-end pt-2">
+                            <a href="{{ url_for('compliance.checklist') }}" class="btn btn-outline-secondary btn-sm me-2">Cancel</a>
+                            <button type="submit" class="btn btn-brand btn-sm text-dark fw-bold">
+                                <i class="bi bi-check2-circle me-1"></i>Create Compliance Task
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card bg-darker border-secondary border-opacity-25 shadow p-3">
+                <h6 class="text-white fw-bold fs-6 mb-2"><i class="bi bi-info-circle text-brand me-1"></i>Compliance Guidelines</h6>
+                <p class="text-xxs text-muted mb-2">
+                    Pursuant to CPCB and State Board guidelines, compliance obligations must be verifiable and supported by objective evidence:
+                </p>
+                <ul class="text-xxs text-muted ps-3 mb-0">
+                    <li class="mb-1"><strong>Objective Evidence:</strong> Certified lab test, weighbridge ticket, or signed manifest.</li>
+                    <li class="mb-1"><strong>Non-Generalisation:</strong> Do not treat all sludges as hazardous unless verified by lab analysis.</li>
+                    <li><strong>Audit Integrity:</strong> Every status update generates an immutable timestamped log.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

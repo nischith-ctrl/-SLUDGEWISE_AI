@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+
+{% block title %}Industrial Sludge Reports Hub | SLUDGEWISE AI{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+    <!-- Header Banner -->
+    <div class="row align-items-center mb-4">
+        <div class="col-lg-8">
+            <div class="d-flex align-items-center gap-3">
+                <div class="p-3 bg-brand bg-opacity-10 border border-brand border-opacity-25 rounded-3 text-brand">
+                    <i class="bi bi-file-earmark-bar-graph-fill fs-2"></i>
+                </div>
+                <div>
+                    <h3 class="fw-bold mb-1 text-white">Industrial Sludge Comprehensive Reporting Center</h3>
+                    <p class="text-muted mb-0 small">
+                        Export production-grade, publication-ready PDF (ReportLab) and Excel (OpenPyXL) audit dossiers across 12 operational modules.
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4 text-end">
+            <a href="{{ url_for('reports.export_pdf', report_type='lifecycle_master') }}" class="btn btn-brand btn-sm text-dark fw-bold shadow-sm">
+                <i class="bi bi-file-earmark-pdf-fill me-1"></i>Download Master Dossier (PDF)
+            </a>
+        </div>
+    </div>
+
+    <!-- Facility Filter Bar -->
+    <div class="card bg-darker border-secondary border-opacity-25 shadow mb-4">
+        <div class="card-body p-3">
+            <form method="GET" action="{{ url_for('reports.index') }}" class="row g-2 align-items-center">
+                <div class="col-md-5">
+                    <label class="text-xxs text-muted fw-bold">Select Active Facility for Scoped Audit Reports</label>
+                    <select name="plant_id" id="plantSelector" class="form-select form-select-sm bg-dark text-white border-secondary">
+                        <option value="">-- All Industrial Facilities Combined --</option>
+                        {% for p in plants %}
+                        <option value="{{ p.id }}">{{ p.name }} ({{ p.code }}) - {{ p.industry_type }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-7 text-end pt-3">
+                    <span class="text-xxs text-muted">
+                        <i class="bi bi-shield-check text-success me-1"></i>All exported reports contain authentic database records, calculations, and compliance disclaimers.
+                    </span>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 12 Modules Reports Grid -->
+    <div class="row g-4">
+        {% for mod in modules %}
+        <div class="col-md-6 col-lg-4">
+            <div class="card bg-darker border-secondary border-opacity-25 shadow h-100 d-flex flex-column">
+                <div class="card-header bg-dark border-secondary border-opacity-25 py-3 d-flex justify-content-between align-items-center">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="bi {{ mod.icon }} text-brand fs-5"></i>
+                        <span class="badge bg-secondary text-xxs font-monospace">{{ mod.category }}</span>
+                    </div>
+                    <span class="badge bg-dark border text-muted text-xxs">ReportLab &bull; OpenPyXL</span>
+                </div>
+                <div class="card-body p-3 flex-grow-1">
+                    <h6 class="text-white fw-bold fs-6 mb-2">{{ mod.title }}</h6>
+                    <p class="text-xxs text-muted mb-3">
+                        {{ mod.description }}
+                    </p>
+                </div>
+                <div class="card-footer bg-dark border-secondary border-opacity-25 py-2 d-flex justify-content-between align-items-center">
+                    <span class="text-xxs text-secondary-light font-monospace">{{ mod.key }}</span>
+                    <div class="btn-group btn-group-sm">
+                        <a href="{{ url_for('reports.export_pdf', report_type=mod.key) }}" class="btn btn-outline-danger btn-xs" title="Download PDF Report">
+                            <i class="bi bi-file-earmark-pdf me-1"></i>PDF
+                        </a>
+                        <a href="{{ url_for('reports.export_excel', report_type=mod.key) }}" class="btn btn-outline-success btn-xs" title="Download Excel Spreadsheet">
+                            <i class="bi bi-file-earmark-excel me-1"></i>Excel
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,358 @@
+{% extends "base.html" %}
+
+{% block title %}Sludge Lifecycle & Logistics Management - {{ super() }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+    <!-- Header Banner -->
+    <div class="row align-items-center mb-4">
+        <div class="col-lg-8">
+            <div class="d-flex align-items-center gap-3">
+                <div class="p-3 bg-brand bg-opacity-10 border border-brand border-opacity-25 rounded-3 text-brand">
+                    <i class="bi bi-diagram-3-fill fs-2"></i>
+                </div>
+                <div>
+                    <h3 class="fw-bold mb-1 text-white">Sludge Storage, Inventory & Logistics Management</h3>
+                    <p class="text-muted mb-0 small">
+                        Phase 6 Lifecycle Tracking: Complete custody chain from generation and yard storage to hazardous transport and final disposal.
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4 text-end">
+            <div class="btn-group">
+                <a href="{{ url_for('lifecycle.inventory_list') }}" class="btn btn-outline-brand btn-sm">
+                    <i class="bi bi-box-seam me-1"></i>Inventory
+                </a>
+                <a href="{{ url_for('lifecycle.storage_list') }}" class="btn btn-outline-info btn-sm">
+                    <i class="bi bi-building me-1"></i>Storage Yards
+                </a>
+                <a href="{{ url_for('lifecycle.transport_list') }}" class="btn btn-outline-warning text-dark btn-sm">
+                    <i class="bi bi-truck me-1"></i>Transportation
+                </a>
+                <a href="{{ url_for('lifecycle.disposal_list') }}" class="btn btn-outline-success btn-sm">
+                    <i class="bi bi-check-circle me-1"></i>Disposal
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Environmental & Capacity Safety Alerts Banner -->
+    {% if capacity_alerts or unresolved_inspections or overdue_areas %}
+    <div class="alert alert-warning border border-warning border-opacity-50 bg-darker text-white p-3 mb-4 rounded-3 shadow">
+        <div class="d-flex align-items-start gap-3">
+            <i class="bi bi-exclamation-triangle-fill fs-3 text-warning mt-1"></i>
+            <div class="flex-grow-1">
+                <h6 class="mb-1 text-warning fw-bold">Active Storage & Environmental Safety Alerts</h6>
+                <div class="row g-2 text-xs mt-2">
+                    {% for a in capacity_alerts %}
+                    <div class="col-md-4">
+                        <div class="p-2 bg-dark rounded border border-warning border-opacity-50">
+                            <strong><i class="bi bi-exclamation-circle text-danger me-1"></i>Capacity Warning:</strong>
+                            {{ a.name }} ({{ a.area_code }}) is at <span class="badge bg-danger font-monospace">{{ a.utilization_pct }}%</span> capacity!
+                        </div>
+                    </div>
+                    {% endfor %}
+
+                    {% for insp in unresolved_inspections %}
+                    <div class="col-md-4">
+                        <div class="p-2 bg-dark rounded border border-danger border-opacity-50">
+                            <strong><i class="bi bi-shield-exclamation text-danger me-1"></i>Hazard Flag:</strong>
+                            {{ insp.storage_area.name }} - {{ insp.severity }} severity:
+                            {% if insp.leakage_spillage %}Leakage/Spillage{% elif insp.overflow_risk %}Overflow Risk{% else %}Environmental Flag{% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+
+                    {% for oa in overdue_areas %}
+                    <div class="col-md-4">
+                        <div class="p-2 bg-dark rounded border border-secondary border-opacity-50">
+                            <strong><i class="bi bi-clock-history text-warning me-1"></i>Inspection Due:</strong>
+                            {{ oa.name }} ({{ oa.area_code }}) requires routine safety check (> 7 days).
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            <a href="{{ url_for('lifecycle.inspection_new') }}" class="btn btn-xs btn-outline-warning text-dark align-self-center">
+                Log Inspection
+            </a>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Operational KPI Metrics Cards -->
+    <div class="row g-3 mb-4">
+        <!-- Metric 1: Total Stored Quantity -->
+        <div class="col-sm-6 col-lg-3">
+            <div class="card bg-darker border-secondary border-opacity-25 p-3 h-100 shadow">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="text-xxs text-uppercase text-muted fw-bold">Active Stored Sludge</span>
+                    <i class="bi bi-water text-brand fs-5"></i>
+                </div>
+                <div class="fs-4 fw-bold text-white font-monospace">
+                    {{ "{:,.0f}".format(total_stored) }} <span class="fs-6 fw-normal text-muted">kg</span>
+                </div>
+                <div class="text-xxs text-muted mt-2 d-flex justify-content-between">
+                    <span>Overall Yard Capacity:</span>
+                    <span class="text-white">{{ "{:,.0f}".format(total_capacity) }} kg</span>
+                </div>
+                <div class="progress mt-2" style="height: 6px;">
+                    <div class="progress-bar {% if overall_utilization >= 85 %}bg-danger{% elif overall_utilization >= 70 %}bg-warning{% else %}bg-brand{% endif %}" 
+                         style="width: {{ overall_utilization }}%;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Metric 2: Storage Yards Utilization -->
+        <div class="col-sm-6 col-lg-3">
+            <div class="card bg-darker border-secondary border-opacity-25 p-3 h-100 shadow">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="text-xxs text-uppercase text-muted fw-bold">Active Storage Areas</span>
+                    <i class="bi bi-building text-info fs-5"></i>
+                </div>
+                <div class="fs-4 fw-bold text-info font-monospace">
+                    {{ storage_areas|length }} <span class="fs-6 fw-normal text-muted">Yards</span>
+                </div>
+                <div class="text-xxs text-muted mt-2">
+                    Overall Yard Utilization: <span class="fw-bold font-monospace text-white">{{ overall_utilization }}%</span>
+                </div>
+                <div class="text-xxs text-muted mt-1">
+                    <a href="{{ url_for('lifecycle.storage_list') }}" class="text-info text-decoration-none">Manage storage bays &rarr;</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Metric 3: Transportation In-Transit -->
+        <div class="col-sm-6 col-lg-3">
+            <div class="card bg-darker border-secondary border-opacity-25 p-3 h-100 shadow">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="text-xxs text-uppercase text-muted fw-bold">In-Transit Consignments</span>
+                    <i class="bi bi-truck text-warning fs-5"></i>
+                </div>
+                <div class="fs-4 fw-bold text-warning font-monospace">
+                    {{ batches_in_transit }} <span class="fs-6 fw-normal text-muted">Dispatches</span>
+                </div>
+                <div class="text-xxs text-muted mt-2">
+                    Awaiting Dispatch: <span class="text-white font-monospace">{{ batches_awaiting_transport }}</span> batches
+                </div>
+                <div class="text-xxs text-muted mt-1">
+                    <a href="{{ url_for('lifecycle.transport_list') }}" class="text-warning text-decoration-none">Track active vehicles &rarr;</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Metric 4: Certified Disposal Clearance -->
+        <div class="col-sm-6 col-lg-3">
+            <div class="card bg-darker border-secondary border-opacity-25 p-3 h-100 shadow">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="text-xxs text-uppercase text-muted fw-bold">Certified Disposals</span>
+                    <i class="bi bi-check-circle-fill text-success fs-5"></i>
+                </div>
+                <div class="fs-4 fw-bold text-success font-monospace">
+                    {{ disposals|length }} <span class="fs-6 fw-normal text-muted">Manifests</span>
+                </div>
+                <div class="text-xxs text-muted mt-2">
+                    TSDF &amp; Cement Kiln AFR co-processed clearances.
+                </div>
+                <div class="text-xxs text-muted mt-1">
+                    <a href="{{ url_for('lifecycle.disposal_list') }}" class="text-success text-decoration-none">View verified receipts &rarr;</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Row: Storage Areas Capacity Grid & Recent Active Shipments -->
+    <div class="row g-4 mb-4">
+        <!-- Storage Areas Capacity Grid -->
+        <div class="col-lg-7">
+            <div class="card bg-darker border-secondary border-opacity-25 shadow h-100">
+                <div class="card-header bg-dark border-secondary border-opacity-25 py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0 text-white fw-bold">
+                        <i class="bi bi-pie-chart text-brand me-2"></i>Storage Capacity &amp; Conditions
+                    </h6>
+                    <a href="{{ url_for('lifecycle.storage_list') }}" class="btn btn-xs btn-outline-brand">View All Bays</a>
+                </div>
+                <div class="card-body p-3">
+                    <div class="table-responsive">
+                        <table class="table table-dark table-hover mb-0 text-xs align-middle">
+                            <thead class="text-muted text-xxs text-uppercase">
+                                <tr>
+                                    <th>Area Code &amp; Name</th>
+                                    <th>Type</th>
+                                    <th class="text-end">Stored / Cap (kg)</th>
+                                    <th style="width: 140px;">Utilization</th>
+                                    <th class="text-center">Condition</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for area in storage_areas %}
+                                <tr>
+                                    <td>
+                                        <a href="{{ url_for('lifecycle.storage_detail', id=area.id) }}" class="fw-bold text-white text-decoration-none">
+                                            {{ area.area_code }} - {{ area.name }}
+                                        </a>
+                                        <div class="text-xxs text-muted">{{ area.location }}</div>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-secondary text-xxs">{{ area.storage_type }}</span>
+                                    </td>
+                                    <td class="text-end font-monospace">
+                                        {{ "{:,.0f}".format(area.current_quantity_kg) }} / {{ "{:,.0f}".format(area.capacity_kg) }}
+                                    </td>
+                                    <td>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="progress flex-grow-1" style="height: 6px;">
+                                                <div class="progress-bar {% if area.utilization_pct >= area.warning_threshold_pct %}bg-danger{% elif area.utilization_pct >= 70 %}bg-warning{% else %}bg-brand{% endif %}" 
+                                                     style="width: {{ area.utilization_pct }}%;"></div>
+                                            </div>
+                                            <span class="text-xxs font-monospace">{{ area.utilization_pct }}%</span>
+                                        </div>
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="badge {% if area.storage_condition == 'Good' %}bg-success-subtle text-success{% elif area.storage_condition == 'Adequate' %}bg-info-subtle text-info{% elif area.storage_condition == 'Requires Maintenance' %}bg-warning-subtle text-warning{% else %}bg-danger-subtle text-danger{% endif %} text-xxs">
+                                            {{ area.storage_condition }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="5" class="text-center py-3 text-muted">No storage areas defined.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Active Shipments -->
+        <div class="col-lg-5">
+            <div class="card bg-darker border-secondary border-opacity-25 shadow h-100">
+                <div class="card-header bg-dark border-secondary border-opacity-25 py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0 text-white fw-bold">
+                        <i class="bi bi-truck text-warning me-2"></i>Active Transport Dispatches
+                    </h6>
+                    <a href="{{ url_for('lifecycle.transport_list') }}" class="btn btn-xs btn-outline-warning text-dark">All Dispatches</a>
+                </div>
+                <div class="card-body p-0">
+                    <div class="list-group list-group-flush">
+                        {% for t in transports[:4] %}
+                        <div class="list-group-item bg-darker border-secondary border-opacity-25 p-3">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <a href="{{ url_for('lifecycle.transport_detail', id=t.id) }}" class="fw-bold text-brand text-xs text-decoration-none font-monospace">
+                                    {{ t.tracking_number }}
+                                </a>
+                                <span class="badge {% if t.current_status == 'Delivered' %}bg-success text-dark{% elif t.current_status in ['In Transit', 'Dispatched'] %}bg-warning text-dark{% else %}bg-secondary{% endif %} text-xxs">
+                                    {{ t.current_status }}
+                                </span>
+                            </div>
+                            <div class="text-xs text-white">
+                                {{ t.destination_facility }} ({{ "{:,.0f}".format(t.transport_quantity_kg) }} kg)
+                            </div>
+                            <div class="d-flex justify-content-between text-xxs text-muted mt-1">
+                                <span>Vehicle: {{ t.vehicle_registration }} ({{ t.transporter_name }})</span>
+                                <span>{{ t.dispatch_date.strftime('%d-%b') }}</span>
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="text-center py-4 text-muted">
+                            <i class="bi bi-truck fs-3 d-block mb-1"></i>
+                            No active transport dispatches.
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sludge Batch Custody Lifecycle Table -->
+    <div class="card bg-darker border-secondary border-opacity-25 shadow">
+        <div class="card-header bg-dark border-secondary border-opacity-25 py-3 d-flex justify-content-between align-items-center">
+            <div>
+                <h6 class="mb-0 text-white fw-bold">
+                    <i class="bi bi-recycle text-brand me-2"></i>Batch Custody &amp; Lifecycle Register
+                </h6>
+                <span class="text-xs text-muted">Visual lifecycle tracking: Generation &rarr; Storage &rarr; Inspection &rarr; Transport &rarr; Disposal</span>
+            </div>
+            <a href="{{ url_for('lifecycle.inventory_list') }}" class="btn btn-outline-brand btn-xs">
+                <i class="bi bi-file-earmark-excel me-1"></i>Export Inventory
+            </a>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-dark table-hover mb-0 text-xs align-middle">
+                    <thead class="table-light text-dark text-xxs text-uppercase">
+                        <tr>
+                            <th class="ps-3">Batch Code</th>
+                            <th>Plant &amp; Date</th>
+                            <th>Sludge Stream</th>
+                            <th class="text-end">Wet Mass (kg)</th>
+                            <th class="text-end">Dry Solids (kg)</th>
+                            <th>Current Storage Location</th>
+                            <th>Storage Status</th>
+                            <th>Disposal Status</th>
+                            <th class="text-end pe-3">Lifecycle Audit</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for inv in inventories %}
+                        <tr>
+                            <td class="ps-3">
+                                <a href="{{ url_for('lifecycle.batch_lifecycle', batch_id=inv.batch_id) }}" class="fw-bold text-brand font-monospace text-decoration-none">
+                                    {{ inv.batch.batch_code if inv.batch else ('ID #' ~ inv.batch_id) }}
+                                </a>
+                                <div class="text-xxs text-muted">{{ inv.batch.hazardous_class if inv.batch else '' }}</div>
+                            </td>
+                            <td>
+                                <div class="text-white">{{ inv.plant.name }}</div>
+                                <div class="text-xxs text-muted">{{ inv.batch.generation_date.strftime('%d-%b-%Y') if inv.batch else 'N/A' }}</div>
+                            </td>
+                            <td>{{ inv.batch.sludge_type if inv.batch else 'N/A' }}</td>
+                            <td class="text-end font-monospace text-white fw-bold">
+                                {{ "{:,.1f}".format(inv.wet_mass_kg) }}
+                            </td>
+                            <td class="text-end font-monospace text-info">
+                                {{ "{:,.1f}".format(inv.dry_solids_kg) }}
+                            </td>
+                            <td>
+                                {% if inv.storage_area %}
+                                    <span class="badge bg-dark border border-secondary text-white">
+                                        {{ inv.storage_area.name }} ({{ inv.storage_area.area_code }})
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-secondary text-xxs">Unassigned</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="badge {% if inv.storage_status == 'In Storage' %}bg-primary-subtle text-primary{% elif inv.storage_status == 'Dispatched' %}bg-warning-subtle text-warning{% elif inv.storage_status == 'Disposed' %}bg-success-subtle text-success{% else %}bg-secondary{% endif %} text-xxs">
+                                    {{ inv.storage_status }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge {% if 'Disposed' in inv.disposal_status %}bg-success-subtle text-success{% elif inv.disposal_status == 'In Transit' %}bg-warning-subtle text-warning{% else %}bg-secondary{% endif %} text-xxs">
+                                    {{ inv.disposal_status }}
+                                </span>
+                            </td>
+                            <td class="text-end pe-3">
+                                <a href="{{ url_for('lifecycle.batch_lifecycle', batch_id=inv.batch_id) }}" class="btn btn-outline-brand btn-xs">
+                                    <i class="bi bi-clock-history me-1"></i>View Timeline
+                                </a>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="9" class="text-center py-4 text-muted">
+                                No sludge inventory batches logged.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

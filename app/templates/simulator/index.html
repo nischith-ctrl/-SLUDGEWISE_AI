@@ -1,0 +1,593 @@
+{% extends "base.html" %}
+
+{% block title %}Sludge Volume Reduction Simulator | SLUDGEWISE AI{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+    <div class="col-12 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+        <div>
+            <h4 class="fw-bold text-dark mb-1 d-flex align-items-center gap-2">
+                <i class="bi bi-calculator-fill text-brand"></i>
+                <span>Sludge Volume Reduction & Dewatering Simulator</span>
+            </h4>
+            <p class="text-muted text-sm mb-0">
+                Theoretical engineering mass balance for thickening, mechanical dewatering, and thermal drying operations.
+            </p>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <a href="{{ url_for('simulator.compare_view') }}" class="btn btn-outline-primary fw-semibold shadow-sm">
+                <i class="bi bi-diagram-3-fill me-1"></i>Multi-Technology Comparison
+            </a>
+            <span class="badge bg-warning-subtle text-warning border border-warning-subtle px-3 py-2 text-xs">
+                <i class="bi bi-info-circle me-1"></i>Theoretical Conservation Model (Dry Solids Basis)
+            </span>
+        </div>
+    </div>
+</div>
+
+<!-- Simulation Results Dashboard (Displayed when simulation runs) -->
+{% if simulation_result %}
+<div class="row g-3 mb-4">
+    <!-- Main Result Callout Banner -->
+    <div class="col-12">
+        <div class="card border-0 shadow-lg rounded-4 overflow-hidden" style="background: linear-gradient(135deg, #064e3b 0%, #022c22 100%);">
+            <div class="card-body p-4 text-white">
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                    <div>
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <span class="badge bg-brand text-dark fw-bold text-xs text-uppercase px-2 py-1">
+                                <i class="bi bi-gear-fill me-1"></i>{{ simulation_result.treatment_method }}
+                            </span>
+                            <span class="badge bg-white bg-opacity-20 text-white text-xs">
+                                Target Dryness: {{ simulation_result.target_solids_pct }}% Total Solids
+                            </span>
+                        </div>
+                        <h2 class="fw-bold text-white mb-1 display-6">
+                            {{ simulation_result.mass_reduction_pct }}% Theoretical Mass Reduction
+                        </h2>
+                        <p class="text-white-50 text-sm mb-2" style="max-width: 780px;">
+                            Extracts an estimated <strong>{{ simulation_result.water_removed_kg }} kg</strong> of water per cycle. 
+                            Wet payload decreases from <strong>{{ simulation_result.initial_wet_mass_kg }} kg</strong> down to <strong>{{ simulation_result.final_wet_mass_kg }} kg</strong>.
+                        </p>
+                        <div class="text-xxs text-white-50 d-flex align-items-center gap-1">
+                            <i class="bi bi-shield-exclamation text-warning"></i>
+                            <span>{{ simulation_result.disclaimer }}</span>
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-column gap-2 text-end" style="min-width: 220px;">
+                        {% if saved_id %}
+                        <div class="d-flex gap-2 justify-content-md-end">
+                            <a href="{{ url_for('simulator.export_excel', id=saved_id) }}" class="btn btn-sm btn-success fw-bold text-white shadow-sm">
+                                <i class="bi bi-file-earmark-excel me-1"></i>Excel (.xlsx)
+                            </a>
+                            <a href="{{ url_for('simulator.export_pdf', id=saved_id) }}" target="_blank" class="btn btn-sm btn-light fw-bold shadow-sm">
+                                <i class="bi bi-file-earmark-pdf me-1"></i>Print / PDF
+                            </a>
+                            <a href="{{ url_for('simulator.export_csv', id=saved_id) }}" class="btn btn-sm btn-outline-light shadow-sm">
+                                <i class="bi bi-filetype-csv me-1"></i>CSV
+                            </a>
+                        </div>
+                        <div class="text-xxs text-white-50 mt-1">Archived in registry as Run #{{ saved_id }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Before-and-After Engineering Metrics Row -->
+    <div class="col-6 col-md-3">
+        <div class="card kpi-card shadow-sm border-0 rounded-3 p-3 h-100">
+            <span class="text-xs text-muted text-uppercase fw-bold">Initial Wet Sludge</span>
+            <div class="fs-3 fw-bold text-dark font-mono mt-1">{{ simulation_result.initial_wet_mass_kg }} <span class="fs-6 text-muted fw-normal">kg</span></div>
+            <div class="text-xxs text-muted mt-2">At {{ simulation_result.initial_moisture_pct }}% moisture ({{ simulation_result.initial_solids_pct }}% DS)</div>
+        </div>
+    </div>
+
+    <div class="col-6 col-md-3">
+        <div class="card kpi-card shadow-sm border-0 rounded-3 p-3 h-100 border-start border-4 border-success">
+            <span class="text-xs text-success text-uppercase fw-bold">Conserved Dry Solids</span>
+            <div class="fs-3 fw-bold text-success font-mono mt-1">{{ simulation_result.dry_solids_kg }} <span class="fs-6 text-muted fw-normal">kg DS</span></div>
+            <div class="text-xxs text-success mt-2"><i class="bi bi-lock-fill me-1"></i>Constant across process</div>
+        </div>
+    </div>
+
+    <div class="col-6 col-md-3">
+        <div class="card kpi-card shadow-sm border-0 rounded-3 p-3 h-100 border-start border-4 border-warning">
+            <span class="text-xs text-warning-emphasis text-uppercase fw-bold">Estimated Final Cake</span>
+            <div class="fs-3 fw-bold text-warning font-mono mt-1">{{ simulation_result.final_wet_mass_kg }} <span class="fs-6 text-muted fw-normal">kg</span></div>
+            <div class="text-xxs text-muted mt-2">Dewatered cake at {{ simulation_result.target_solids_pct }}% DS</div>
+        </div>
+    </div>
+
+    <div class="col-6 col-md-3">
+        <div class="card kpi-card shadow-sm border-0 rounded-3 p-3 h-100 border-start border-4 border-primary">
+            <span class="text-xs text-primary text-uppercase fw-bold">Water Extracted</span>
+            <div class="fs-3 fw-bold text-primary font-mono mt-1">{{ simulation_result.water_removed_kg }} <span class="fs-6 text-muted fw-normal">kg</span></div>
+            <div class="text-xxs text-muted mt-2">Filtrate / centrate return stream</div>
+        </div>
+    </div>
+</div>
+
+<!-- Chart.js Visualizations Section -->
+<div class="row g-3 mb-4">
+    <!-- Chart 1: Initial vs Final Mass Comparison -->
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm rounded-3 h-100">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0 text-dark">
+                    <i class="bi bi-bar-chart-fill text-primary me-2"></i>Initial Feed vs. Final Sludge Mass
+                </h6>
+                <span class="badge bg-light text-dark border text-xs">Mass Balance Comparison</span>
+            </div>
+            <div class="card-body">
+                <div class="chart-container" style="position: relative; height: 250px;">
+                    <canvas id="massBarChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chart 2: Before & After Phase Distribution (Solids vs Water) -->
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm rounded-3 h-100">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0 text-dark">
+                    <i class="bi bi-pie-chart-fill text-warning me-2"></i>Phase Separation Breakdown (Solids vs Water)
+                </h6>
+                <span class="badge bg-light text-dark border text-xs">Dry Solids vs Water Mass</span>
+            </div>
+            <div class="card-body">
+                <div class="row g-2 align-items-center">
+                    <div class="col-6 text-center">
+                        <div class="text-xxs fw-bold text-muted text-uppercase mb-1">Initial Slurry Feed</div>
+                        <div class="chart-container" style="position: relative; height: 210px;">
+                            <canvas id="initialCompositionChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="col-6 text-center">
+                        <div class="text-xxs fw-bold text-muted text-uppercase mb-1">Final Processed Cake</div>
+                        <div class="chart-container" style="position: relative; height: 210px;">
+                            <canvas id="finalCompositionChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Multi-Scenario Comparison Matrix -->
+{% if scenarios %}
+<div class="row g-3 mb-4">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm rounded-3">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="fw-bold mb-0 text-dark">
+                        <i class="bi bi-diagram-3 text-primary me-2"></i>Multi-Scenario Sensitivity Matrix (Target Dryness Comparison)
+                    </h6>
+                    <span class="text-xs text-muted">Demonstrates mass and hauling volume reduction across different treatment methods</span>
+                </div>
+                <span class="text-xxs text-muted font-mono">Theoretical Scenario Simulation</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 text-sm">
+                        <thead class="table-light text-xs text-uppercase text-muted">
+                            <tr>
+                                <th class="ps-3">Scenario</th>
+                                <th>Target % DS</th>
+                                <th>Applicable Technology</th>
+                                <th>Estimated Final Wet Mass</th>
+                                <th>Water Removed</th>
+                                <th>Theoretical Mass Reduction</th>
+                                <th class="text-end pe-3">Equipment Capability Flag</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for sc in scenarios %}
+                            <tr class="{% if sc.target_ds == simulation_result.target_solids_pct %}table-primary bg-opacity-25{% endif %}">
+                                <td class="ps-3 fw-bold text-dark">
+                                    {{ sc.label }}
+                                    {% if sc.target_ds == simulation_result.target_solids_pct %}
+                                        <span class="badge bg-primary ms-1 text-xxs">Active Target</span>
+                                    {% endif %}
+                                </td>
+                                <td class="font-mono fw-bold text-success">{{ sc.target_ds }}% DS</td>
+                                <td><span class="badge bg-light text-dark border text-xxs">{{ sc.method }}</span></td>
+                                <td class="font-mono fw-semibold text-warning-emphasis">{{ sc.final_wet_mass_kg }} kg</td>
+                                <td class="font-mono text-primary">{{ sc.water_removed_kg }} kg</td>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="progress flex-grow-1" style="height: 6px; width: 70px;">
+                                            <div class="progress-bar bg-success" role="progressbar" style="width: {{ sc.mass_reduction_pct }}%;"></div>
+                                        </div>
+                                        <span class="font-mono text-xs fw-bold text-success">{{ sc.mass_reduction_pct }}%</span>
+                                    </div>
+                                </td>
+                                <td class="text-end pe-3 text-xxs text-muted">{{ sc.benchmark_note }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endif %}
+
+<!-- Simulation Input Form -->
+<div class="row g-3 mb-4">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm rounded-3">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="fw-bold mb-0 text-dark">
+                        <i class="bi bi-sliders text-primary me-2"></i>Configure Simulator Parameters
+                    </h6>
+                    <span class="text-xs text-muted">Retrieve existing batch telemetry or input custom operating numbers</span>
+                </div>
+            </div>
+            <div class="card-body p-4 bg-white">
+                <form method="POST" action="{{ url_for('simulator.simulate') }}">
+                    
+                    <!-- One-Click Existing Batch Loader -->
+                    <div class="p-3 mb-4 rounded-3 bg-light border border-secondary border-opacity-25">
+                        <div class="row align-items-center g-2">
+                            <div class="col-md-4">
+                                <label class="form-label text-xs fw-bold text-dark text-uppercase mb-1">
+                                    <i class="bi bi-box-arrow-in-down-left text-primary me-1"></i>Load Batch Telemetry (Phase 2):
+                                </label>
+                                <span class="d-block text-xxs text-muted">Auto-populates mass, moisture, and solids</span>
+                            </div>
+                            <div class="col-md-6">
+                                <select id="simBatchSelect" class="form-select form-select-sm">
+                                    <option value="">-- Choose Existing Sludge Batch --</option>
+                                    {% for b in batches %}
+                                        <option value="{{ b.id }}">
+                                            Batch {{ b.batch_code }} ({{ b.plant.name }} - {{ b.sludge_type }})
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <button type="button" id="loadSimBatchBtn" class="btn btn-sm btn-outline-primary w-100">
+                                    <i class="bi bi-lightning-charge me-1"></i>Fetch Data
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Industrial Facility *</label>
+                            <select name="plant_id" id="simPlantId" class="form-select" required>
+                                {% for p in plants %}
+                                    <option value="{{ p.id }}" {% if default_plant and default_plant.id == p.id %}selected{% endif %}>
+                                        {{ p.name }} ({{ p.industry_type }})
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <input type="hidden" name="batch_id" id="simHiddenBatchId" value="">
+
+                        <div class="col-md-4">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Simulation Label / Title</label>
+                            <input type="text" name="simulation_name" class="form-control" placeholder="e.g. Filter Press Optimization Run 1" value="{{ form_params.simulation_name if form_params else '' }}">
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Treatment Method *</label>
+                            <select name="treatment_method" id="simMethodSelect" class="form-select" required>
+                                {% for method_name, bmark in benchmarks.items() %}
+                                    <option value="{{ method_name }}" {% if form_params and form_params.treatment_method == method_name or (not form_params and method_name == 'Filter Press') %}selected{% endif %}>
+                                        {{ method_name }} (Typical: {{ bmark.min_ds }}% - {{ bmark.max_ds }}% DS)
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Initial Wet Sludge Mass *</label>
+                            <div class="input-group">
+                                <input type="number" step="10" min="10" name="initial_wet_mass_kg" id="simInitialMass" class="form-control font-mono" value="{{ form_params.initial_wet_mass_kg if form_params else '10000' }}" required>
+                                <span class="input-group-text bg-light text-muted text-xs">kg wet/day</span>
+                            </div>
+                            <div class="form-text text-xxs">Raw wet sludge before conditioning.</div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Initial Moisture Content *</label>
+                            <div class="input-group">
+                                <input type="number" step="0.1" min="50" max="99.5" name="initial_moisture_pct" id="simMoistureInput" class="form-control font-mono" value="{{ form_params.initial_moisture_pct if form_params else '96.0' }}" required>
+                                <span class="input-group-text bg-light text-muted text-xs">% H₂O</span>
+                            </div>
+                            <div class="form-text text-xxs">Solids fraction: <span id="simComputedSolids" class="fw-bold text-dark">4.0</span>% DS</div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Target Final Solids Content *</label>
+                            <div class="input-group">
+                                <input type="number" step="0.5" min="2" max="98" name="target_solids_pct" id="simTargetSolidsInput" class="form-control font-mono" value="{{ form_params.target_solids_pct if form_params else '35.0' }}" required>
+                                <span class="input-group-text bg-light text-muted text-xs">% DS</span>
+                            </div>
+                            <div class="form-text text-xxs" id="targetSolidsHint">Thickening: 5-8%, Dewatering: 20-35%, Drying: >75%</div>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Engineering Notes & Observations</label>
+                            <textarea name="notes" class="form-control" rows="2" placeholder="Record conditioning polymer dosage, filter cloth mesh, or cycle constraints...">{{ form_params.notes if form_params else '' }}</textarea>
+                        </div>
+                    </div>
+
+                    <div class="form-check mb-4">
+                        <input class="form-check-input" type="checkbox" name="save_record" value="yes" id="simSaveCheck" checked>
+                        <label class="form-check-label text-xs text-muted" for="simSaveCheck">
+                            Save simulation run to database history registry
+                        </label>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="{{ url_for('simulator.index') }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-counterclockwise me-1"></i>Reset Form
+                        </a>
+                        <button type="submit" class="btn btn-brand fw-bold text-dark px-4 shadow-sm">
+                            <i class="bi bi-play-fill me-1"></i>Run Volume Reduction Simulation
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Historical Simulations Table -->
+<div class="row g-3 mb-4">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm rounded-3">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="fw-bold mb-0 text-dark">
+                        <i class="bi bi-clock-history text-primary me-2"></i>Saved Simulation History
+                    </h6>
+                    <span class="text-xs text-muted">Theoretical mass reduction audit trail</span>
+                </div>
+                <span class="badge bg-light text-dark border">{{ history|length }} Simulations Recorded</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 text-sm">
+                        <thead class="table-light text-xs text-uppercase text-muted">
+                            <tr>
+                                <th class="ps-3">Date</th>
+                                <th>Facility</th>
+                                <th>Method</th>
+                                <th>Initial Mass</th>
+                                <th>Moisture &rarr; Target DS</th>
+                                <th>Final Mass</th>
+                                <th>Water Extracted</th>
+                                <th>Mass Reduction</th>
+                                <th class="text-end pe-3">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for rec in history %}
+                            <tr>
+                                <td class="ps-3 font-mono text-xs">{{ rec.created_at.strftime('%d-%b-%Y %H:%M') }}</td>
+                                <td>
+                                    <div class="fw-semibold text-dark">{{ rec.plant.name }}</div>
+                                    <span class="text-xxs text-muted">{{ rec.simulation_name }}</span>
+                                </td>
+                                <td><span class="badge bg-light text-dark border text-xxs">{{ rec.treatment_method }}</span></td>
+                                <td class="font-mono text-xs">{{ rec.initial_wet_mass_kg }} kg</td>
+                                <td class="font-mono text-xs">{{ rec.initial_moisture_pct }}% &rarr; <span class="fw-bold text-success">{{ rec.target_solids_pct }}%</span></td>
+                                <td class="font-mono text-xs fw-bold text-warning-emphasis">{{ rec.final_wet_mass_kg }} kg</td>
+                                <td class="font-mono text-xs text-primary">{{ rec.water_removed_kg }} kg</td>
+                                <td>
+                                    <span class="badge bg-success-subtle text-success font-mono">
+                                        -{{ rec.mass_reduction_pct }}%
+                                    </span>
+                                </td>
+                                <td class="text-end pe-3">
+                                    <div class="d-flex justify-content-end gap-1">
+                                        <a href="{{ url_for('simulator.detail', id=rec.id) }}" class="btn btn-xs btn-outline-primary" title="View Full Report">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        <a href="{{ url_for('simulator.export_excel', id=rec.id) }}" class="btn btn-xs btn-outline-success" title="Export Excel">
+                                            <i class="bi bi-file-earmark-excel"></i>
+                                        </a>
+                                        <a href="{{ url_for('simulator.export_pdf', id=rec.id) }}" target="_blank" class="btn btn-xs btn-outline-secondary" title="Export PDF / Print">
+                                            <i class="bi bi-printer"></i>
+                                        </a>
+                                        <form method="POST" action="{{ url_for('simulator.delete', id=rec.id) }}" onsubmit="return confirm('Delete this simulation?');">
+                                            <button type="submit" class="btn btn-xs btn-outline-danger" title="Delete">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="9" class="text-center py-4 text-muted">
+                                    No simulations recorded yet. Run your first simulation above.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const moistureInput = document.getElementById('simMoistureInput');
+    const solidsSpan = document.getElementById('simComputedSolids');
+    const batchSelect = document.getElementById('simBatchSelect');
+    const loadBtn = document.getElementById('loadSimBatchBtn');
+
+    function updateSolids() {
+        const m = parseFloat(moistureInput.value) || 0;
+        const s = Math.max(0.1, 100.0 - m);
+        solidsSpan.textContent = s.toFixed(1);
+    }
+    moistureInput.addEventListener('input', updateSolids);
+    updateSolids();
+
+    // Auto-fill from Phase 2 batch
+    loadBtn.addEventListener('click', function() {
+        const batchId = batchSelect.value;
+        if (!batchId) {
+            alert('Please choose an existing sludge batch first.');
+            return;
+        }
+
+        fetch(`/simulator/api/batch-data/${batchId}`)
+            .then(res => res.json())
+            .then(data => {
+                if (data.error) {
+                    alert(data.error);
+                    return;
+                }
+                document.getElementById('simPlantId').value = data.plant_id;
+                document.getElementById('simHiddenBatchId').value = batchId;
+                document.getElementById('simInitialMass').value = data.initial_mass_kg;
+                document.getElementById('simMoistureInput').value = data.current_moisture_pct;
+                updateSolids();
+                alert(`Loaded Batch #${data.batch_code} telemetry (${data.initial_mass_kg} kg wet, ${data.current_moisture_pct}% moisture) successfully!`);
+            })
+            .catch(err => {
+                console.error(err);
+                alert('Error fetching batch telemetry.');
+            });
+    });
+
+    {% if simulation_result %}
+    // Initialize Chart.js Graphs for Simulation
+    initSimulationCharts();
+    {% endif %}
+});
+
+{% if simulation_result %}
+function initSimulationCharts() {
+    // Chart 1: Mass Comparison Bar Chart
+    const ctxBar = document.getElementById('massBarChart');
+    if (ctxBar) {
+        new Chart(ctxBar, {
+            type: 'bar',
+            data: {
+                labels: ['Initial Wet Slurry', 'Final Processed Cake', 'Water Extracted'],
+                datasets: [{
+                    label: 'Mass (kg)',
+                    data: [
+                        {{ simulation_result.initial_wet_mass_kg }},
+                        {{ simulation_result.final_wet_mass_kg }},
+                        {{ simulation_result.water_removed_kg }}
+                    ],
+                    backgroundColor: ['#64748b', '#f59e0b', '#3b82f6'],
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(ctx) { return ` ${ctx.label}: ${ctx.raw} kg`; }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: { font: { size: 10 } },
+                        grid: { color: '#f1f5f9' },
+                        title: { display: true, text: 'kg / day', font: { size: 10 } }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: { font: { size: 10 } }
+                    }
+                }
+            }
+        });
+    }
+
+    // Chart 2: Initial Composition Doughnut
+    const ctxInit = document.getElementById('initialCompositionChart');
+    if (ctxInit) {
+        new Chart(ctxInit, {
+            type: 'doughnut',
+            data: {
+                labels: ['Dry Solids', 'Water Mass'],
+                datasets: [{
+                    data: [{{ simulation_result.dry_solids_kg }}, {{ simulation_result.initial_water_kg }}],
+                    backgroundColor: ['#10b981', '#38bdf8'],
+                    borderWidth: 2,
+                    borderColor: '#ffffff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { boxWidth: 10, padding: 8, font: { size: 9 } }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(ctx) { return ` ${ctx.label}: ${ctx.raw} kg`; }
+                        }
+                    }
+                },
+                cutout: '60%'
+            }
+        });
+    }
+
+    // Chart 3: Final Composition Doughnut
+    const ctxFinal = document.getElementById('finalCompositionChart');
+    if (ctxFinal) {
+        new Chart(ctxFinal, {
+            type: 'doughnut',
+            data: {
+                labels: ['Dry Solids', 'Residual Water'],
+                datasets: [{
+                    data: [{{ simulation_result.dry_solids_kg }}, {{ simulation_result.final_water_kg }}],
+                    backgroundColor: ['#10b981', '#f59e0b'],
+                    borderWidth: 2,
+                    borderColor: '#ffffff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { boxWidth: 10, padding: 8, font: { size: 9 } }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(ctx) { return ` ${ctx.label}: ${ctx.raw} kg`; }
+                        }
+                    }
+                },
+                cutout: '60%'
+            }
+        });
+    }
+}
+{% endif %}
+</script>
+{% endblock %}

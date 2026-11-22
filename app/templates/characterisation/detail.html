@@ -1,0 +1,259 @@
+{% extends "base.html" %}
+
+{% block title %}Lab Analysis #{{ analysis.sample_code }} | SLUDGEWISE AI{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+    <div class="col-12 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+        <div>
+            <a href="{{ url_for('characterisation.index') }}" class="btn btn-sm btn-outline-secondary mb-2">
+                <i class="bi bi-arrow-left me-1"></i>Back to Lab Registry
+            </a>
+            <h4 class="fw-bold text-dark mb-1 d-flex align-items-center gap-2">
+                <span>Sample Record: {{ analysis.sample_code }}</span>
+                {% if analysis.is_compliant %}
+                    <span class="badge bg-success-subtle text-success fs-xs fw-normal border border-success-subtle">
+                        <i class="bi bi-shield-check me-1"></i>Non-Hazardous Bio-Solids
+                    </span>
+                {% else %}
+                    <span class="badge bg-danger-subtle text-danger fs-xs fw-normal border border-danger-subtle">
+                        <i class="bi bi-exclamation-octagon me-1"></i>Hazardous Waste
+                    </span>
+                {% endif %}
+            </h4>
+            <p class="text-muted text-sm mb-0">
+                Facility: <strong>{{ analysis.plant.name }}</strong> | Tested by <strong>{{ analysis.lab_name }}</strong> on {{ analysis.test_date.strftime('%d-%b-%Y') }}
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            {% if analysis.report_filename %}
+                <a href="{{ url_for('characterisation.view_report', filename=analysis.report_filename) }}" target="_blank" class="btn btn-sm btn-primary shadow-sm">
+                    <i class="bi bi-download me-1"></i>Download Lab Certificate
+                </a>
+            {% endif %}
+            <button onclick="window.print()" class="btn btn-sm btn-outline-secondary shadow-sm">
+                <i class="bi bi-printer me-1"></i>Print Report
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Evaluation Summary Banner -->
+<div class="card border-0 shadow-sm rounded-3 mb-4 {% if analysis.is_compliant %}bg-success-subtle border-start border-4 border-success{% else %}bg-danger-subtle border-start border-4 border-danger{% endif %}">
+    <div class="card-body p-3">
+        <div class="d-flex align-items-start gap-3">
+            <div class="fs-2 {% if analysis.is_compliant %}text-success{% else %}text-danger{% endif %}">
+                {% if analysis.is_compliant %}
+                    <i class="bi bi-check-circle-fill"></i>
+                {% else %}
+                    <i class="bi bi-shield-slash-fill"></i>
+                {% endif %}
+            </div>
+            <div>
+                <h6 class="fw-bold mb-1 {% if analysis.is_compliant %}text-success-emphasis{% else %}text-danger-emphasis{% endif %}">
+                    CPCB Schedule II Regulatory Diagnosis:
+                </h6>
+                <div class="text-sm {% if analysis.is_compliant %}text-success{% else %}text-danger{% endif %} font-mono">
+                    {{ analysis.compliance_summary }}
+                </div>
+                <div class="text-xs text-muted mt-1">
+                    {% if analysis.is_compliant %}
+                        Sludge is cleared for standard dewatering and eco-valorization (e.g. Composting, Soil Amendment, or Cement Kiln Co-processing if moisture &lt; 30%).
+                    {% else %}
+                        Must be handled under Hazardous Waste Management Rules. Mandatory packaging in HDPE bags, Form-10 manifest issuance, and dispatch to authorized TSDF secured landfill or licensed high-temperature cement kiln AFR.
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Parameter Comparison Matrix -->
+<div class="card border-0 shadow-sm rounded-3 mb-4">
+    <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+        <div>
+            <h6 class="fw-bold mb-0 text-dark">
+                <i class="bi bi-clipboard2-data me-2 text-primary"></i>Certified Analytical Parameters vs. CPCB Threshold Limits
+            </h6>
+            <span class="text-xs text-muted">Direct side-by-side limit verification</span>
+        </div>
+        <span class="badge bg-light text-dark border">14 Analyzed Parameters</span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 text-sm">
+                <thead class="table-light text-xs text-uppercase text-muted">
+                    <tr>
+                        <th class="ps-3">Parameter Name</th>
+                        <th>Tested Concentration</th>
+                        <th>Regulatory / Industry Limit</th>
+                        <th>Unit</th>
+                        <th class="text-end pe-3">Compliance Flag</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for m in metrics %}
+                    <tr>
+                        <td class="ps-3 fw-semibold text-dark">
+                            {{ m.name }}
+                        </td>
+                        <td class="font-mono fw-bold {% if not m.ok %}text-danger{% else %}text-dark{% endif %}">
+                            {{ m.val }}
+                        </td>
+                        <td class="font-mono text-muted text-xs">
+                            {{ m.limit }}
+                        </td>
+                        <td class="text-xs text-muted">
+                            {{ m.unit }}
+                        </td>
+                        <td class="text-end pe-3">
+                            {% if m.ok %}
+                                <span class="badge bg-success-subtle text-success">
+                                    <i class="bi bi-check2 me-1"></i>Within Norms
+                                </span>
+                            {% else %}
+                                <span class="badge bg-danger-subtle text-danger">
+                                    <i class="bi bi-x-circle me-1"></i>Exceeds Limit
+                                </span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Secondary Details & Notes -->
+<div class="row g-3 mb-4">
+    <!-- Hybrid Technical Characterisation Summary & Dewatering Advisory -->
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm rounded-3 h-100">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0 text-dark">
+                    <i class="bi bi-cpu me-2 text-primary"></i>Engineering Characterisation & Dewatering Advisory
+                </h6>
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Hybrid Diagnostics</span>
+            </div>
+            <div class="card-body p-3 text-sm">
+                <div class="mb-3">
+                    <span class="text-xs text-muted text-uppercase fw-bold">Physical Phase:</span>
+                    <div class="fw-bold text-dark font-mono mt-1">{{ interpretation.physical_phase }}</div>
+                    <div class="text-xs text-muted mt-1">{{ interpretation.thickening_requirement }}</div>
+                </div>
+                <div class="mb-3 border-top pt-2">
+                    <span class="text-xs text-muted text-uppercase fw-bold">Organic Fraction & Rheology:</span>
+                    <div class="fw-bold text-dark mt-1">{{ interpretation.organic_classification }} ({{ analysis.organic_fraction_pct }}% VS)</div>
+                    <div class="text-xs text-muted mt-1">{{ interpretation.dewatering_behavior }}</div>
+                </div>
+                <div class="border-top pt-2">
+                    <span class="text-xs text-muted text-uppercase fw-bold">Resource Recovery & Co-Processing:</span>
+                    <div class="fw-bold text-dark mt-1">{{ interpretation.fuel_potential }} ({{ analysis.calorific_value_kcal_kg }} kcal/kg)</div>
+                    <div class="text-xs text-muted mt-1">{{ interpretation.co_processing_suitability }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Contamination Concerns & Safety Alerts -->
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm rounded-3 h-100 {% if interpretation.contamination_concerns %}border-start border-4 border-danger{% endif %}">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0 text-dark">
+                    <i class="bi bi-shield-exclamation me-2 text-danger"></i>Contamination & Environmental Safety Concerns
+                </h6>
+                <span class="badge {% if interpretation.contamination_concerns %}bg-danger-subtle text-danger{% else %}bg-success-subtle text-success{% endif %} border">
+                    {{ interpretation.contamination_concerns|length }} Concern(s)
+                </span>
+            </div>
+            <div class="card-body p-3 text-sm">
+                {% if interpretation.contamination_concerns %}
+                    <div class="d-flex flex-column gap-3">
+                        {% for c in interpretation.contamination_concerns %}
+                        <div class="p-2 rounded bg-light border-start border-3 {% if c.severity == 'Critical' %}border-danger{% else %}border-warning{% endif %}">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="fw-bold text-dark fs-xs">{{ c.concern }}</span>
+                                <span class="badge {% if c.severity == 'Critical' %}bg-danger text-white{% else %}bg-warning text-dark{% endif %} text-xxs">
+                                    {{ c.severity }}
+                                </span>
+                            </div>
+                            <div class="text-xs text-muted mb-1">{{ c.explanation }}</div>
+                            <div class="text-xxs text-primary fw-semibold">
+                                <i class="bi bi-arrow-right-circle me-1"></i>Action: {{ c.mitigation }}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="alert alert-success py-3 mb-0 rounded-3 text-xs d-flex align-items-center gap-2">
+                        <i class="bi bi-shield-check fs-5"></i>
+                        <div>
+                            <strong>No Critical Toxicity or Operational Hazards Identified:</strong> Parameters are within baseline tolerances without active H₂S, oil-blinding, or hazardous heavy metal triggers.
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Secondary Details & Notes -->
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm rounded-3 h-100">
+            <div class="card-header bg-white py-3 border-bottom">
+                <h6 class="fw-bold mb-0 text-dark">
+                    <i class="bi bi-info-circle me-2 text-primary"></i>Energy & Physical Properties
+                </h6>
+            </div>
+            <div class="card-body p-3 text-sm">
+                <div class="d-flex justify-content-between py-2 border-bottom">
+                    <span class="text-muted">Calorific Value:</span>
+                    <span class="font-mono fw-bold">{{ analysis.calorific_value_kcal_kg }} kcal/kg</span>
+                </div>
+                <div class="d-flex justify-content-between py-2 border-bottom">
+                    <span class="text-muted">Organic Fraction (VS%):</span>
+                    <span class="font-mono fw-bold">{{ analysis.organic_fraction_pct }}% of DS</span>
+                </div>
+                <div class="d-flex justify-content-between py-2 border-bottom">
+                    <span class="text-muted">TCLP Leachate Result:</span>
+                    <span class="font-mono fw-bold {% if analysis.tclp_pass %}text-success{% else %}text-danger{% endif %}">
+                        {{ "Pass (Non-leachable)" if analysis.tclp_pass else "Fail (Leachable Hazard)" }}
+                    </span>
+                </div>
+                <div class="d-flex justify-content-between py-2">
+                    <span class="text-muted">TSS:</span>
+                    <span class="font-mono fw-bold">{{ analysis.tss_mg_l }} mg/L</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm rounded-3 h-100">
+            <div class="card-header bg-white py-3 border-bottom">
+                <h6 class="fw-bold mb-0 text-dark">
+                    <i class="bi bi-chat-left-text me-2 text-primary"></i>Chemist Observations & Audit Chain
+                </h6>
+            </div>
+            <div class="card-body p-3 text-sm">
+                <div class="mb-2">
+                    <span class="text-xs text-muted text-uppercase fw-bold">Testing Officer:</span>
+                    <div class="fw-semibold">{{ analysis.tested_by or 'Not specified' }}</div>
+                </div>
+                <div class="mb-2">
+                    <span class="text-xs text-muted text-uppercase fw-bold">Lab Remarks:</span>
+                    <div class="p-2 rounded bg-light border text-muted text-xs">
+                        {{ analysis.remarks or 'No special remarks recorded by testing chemist.' }}
+                    </div>
+                </div>
+                <div>
+                    <span class="text-xs text-muted text-uppercase fw-bold">Record Timestamp:</span>
+                    <div class="text-xs text-muted">{{ analysis.created_at.strftime('%Y-%m-%d %H:%M:%S UTC') }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

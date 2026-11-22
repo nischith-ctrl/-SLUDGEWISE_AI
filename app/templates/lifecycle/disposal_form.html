@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+
+{% block title %}Record Final Disposal Confirmation - SludgeWise AI{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+    <!-- Breadcrumb & Header -->
+    <div class="row align-items-center mb-4">
+        <div class="col-lg-8">
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <a href="{{ url_for('lifecycle.disposal_list') }}" class="text-muted text-xs text-decoration-none">
+                    <i class="bi bi-arrow-left me-1"></i>Final Disposal Register
+                </a>
+                <span class="text-muted text-xs">/</span>
+                <span class="text-success text-xs fw-bold">Disposal Confirmation</span>
+            </div>
+            <h3 class="fw-bold mb-1 text-white">Record Final Treatment / Disposal Confirmation</h3>
+            <p class="text-muted mb-0 small">
+                Verify receiving facility authorization, upload weighbridge receipt and disposal certificate for regulatory closure.
+            </p>
+        </div>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="card bg-darker border-secondary border-opacity-25 shadow-lg">
+                <div class="card-header bg-dark border-secondary border-opacity-25 py-3">
+                    <h6 class="mb-0 text-white fw-bold">
+                        <i class="bi bi-file-earmark-check text-success me-2"></i>Disposal &amp; Co-Processing Receipt Form
+                    </h6>
+                </div>
+                <div class="card-body p-4">
+                    <form action="{{ url_for('lifecycle.disposal_new') }}" method="POST" enctype="multipart/form-data">
+                        <!-- Transport / Batch Association -->
+                        <div class="row g-3 mb-4 p-3 bg-dark rounded border border-secondary border-opacity-25">
+                            <div class="col-md-6">
+                                <label class="form-label text-xs text-muted fw-bold">Select Active Transport Consignment</label>
+                                <select name="transport_record_id" id="transport_record_id" class="form-select form-select-sm bg-darker text-white border-secondary">
+                                    <option value="">-- Direct Batch Disposal (No Linked Transport) --</option>
+                                    {% for t in eligible_transports %}
+                                    <option value="{{ t.id }}" data-inv-id="{{ t.inventory_id }}" data-dest="{{ t.destination_facility }}" data-auth="{{ t.authorisation_details }}" data-mass="{{ t.transport_quantity_kg }}" {% if selected_trans_id and t.id == selected_trans_id %}selected{% endif %}>
+                                        #{{ t.tracking_number }} - {{ t.batch.batch_code if t.batch else t.batch_id }} ({{ "{:,.0f}".format(t.transport_quantity_kg) }} kg &rarr; {{ t.destination_facility }})
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-xs text-muted fw-bold">Sludge Inventory Batch *</label>
+                                <select name="inventory_id" id="inventory_id" class="form-select form-select-sm bg-darker text-white border-secondary" required>
+                                    <option value="">-- Choose Batch --</option>
+                                    {% for inv in eligible_inventories %}
+                                    <option value="{{ inv.id }}" data-mass="{{ inv.wet_mass_kg }}" {% if selected_inv_id and inv.id == selected_inv_id %}selected{% endif %}>
+                                        {{ inv.batch.batch_code if inv.batch else inv.batch_id }} - {{ inv.batch.sludge_type }} ({{ "{:,.1f}".format(inv.wet_mass_kg) }} kg)
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Receiving Facility & Authorisation -->
+                        <h6 class="text-success fw-bold text-xs text-uppercase mb-3">
+                            <i class="bi bi-building me-1"></i>Receiving Facility &amp; Authorisation Verification
+                        </h6>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label text-xs text-muted fw-bold">Authorised Facility Name *</label>
+                                <input type="text" name="facility_name" id="facility_name" class="form-control form-control-sm bg-dark text-white border-secondary" 
+                                       placeholder="e.g. Gujarat Enviro Infrastructure TSDF Facility" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-xs text-muted fw-bold">Facility SPCB / CPCB Authorisation No. *</label>
+                                <input type="text" name="facility_authorisation" id="facility_authorisation" class="form-control form-control-sm bg-dark text-white border-secondary font-monospace" 
+                                       placeholder="e.g. SPCB/AUTH/TSDF/2026/09" required>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label text-xs text-muted fw-bold">Facility Physical Address *</label>
+                                <input type="text" name="facility_address" class="form-control form-control-sm bg-dark text-white border-secondary" 
+                                       placeholder="e.g. Plot 42-45, GIDC Industrial Estate, Ankleshwar, Gujarat - 393002" required>
+                            </div>
+                        </div>
+
+                        <!-- Disposal Method & Receiving Mass -->
+                        <h6 class="text-success fw-bold text-xs text-uppercase mb-3">
+                            <i class="bi bi-calculator me-1"></i>Receipt Quantity &amp; Method
+                        </h6>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-4">
+                                <label class="form-label text-xs text-muted fw-bold">Disposal / Treatment Method *</label>
+                                <select name="disposal_method" class="form-select form-select-sm bg-dark text-white border-secondary" required>
+                                    {% for m in disposal_methods %}
+                                    <option value="{{ m }}">{{ m }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label text-xs text-muted fw-bold">Net Quantity Received (kg) *</label>
+                                <div class="input-group input-group-sm">
+                                    <input type="number" step="10" min="1" name="quantity_received_kg" id="quantity_received_kg" 
+                                           class="form-control bg-dark text-white border-secondary font-monospace" required>
+                                    <span class="input-group-text bg-dark border-secondary text-muted">kg</span>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label text-xs text-muted fw-bold">Receiving Verification Officer *</label>
+                                <input type="text" name="receiving_officer" class="form-control form-control-sm bg-dark text-white border-secondary" 
+                                       placeholder="e.g. Dr. K. M. Joshi (TSDF Quality Head)" required>
+                            </div>
+                        </div>
+
+                        <!-- Documents Upload -->
+                        <h6 class="text-success fw-bold text-xs text-uppercase mb-3">
+                            <i class="bi bi-paperclip me-1"></i>Mandatory Audit Documentation
+                        </h6>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label text-xs text-muted fw-bold">Upload Weighbridge Gross/Tare Slip (PDF/Image)</label>
+                                <input type="file" name="weighbridge_file" class="form-control form-control-sm bg-dark text-white border-secondary" accept=".pdf,.png,.jpg,.jpeg">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-xs text-muted fw-bold">Upload Certified Disposal / Destruction Certificate (PDF/Image)</label>
+                                <input type="file" name="certificate_file" class="form-control form-control-sm bg-dark text-white border-secondary" accept=".pdf,.png,.jpg,.jpeg">
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label text-xs text-muted fw-bold">Remarks / Co-Processing Batch Parameters</label>
+                                <textarea name="remarks" rows="2" class="form-control form-control-sm bg-dark text-white border-secondary" 
+                                          placeholder="e.g. Co-processed in Raw Mill 2 as Alternative Fuel and Raw Material (AFR); calorific substitution achieved without emission exceedances."></textarea>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2">
+                            <a href="{{ url_for('lifecycle.disposal_list') }}" class="btn btn-secondary btn-sm">Cancel</a>
+                            <button type="submit" class="btn btn-success btn-sm text-dark fw-bold px-4">
+                                <i class="bi bi-check2-circle me-1"></i>Confirm Disposal &amp; Close Custody
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const transSelect = document.getElementById('transport_record_id');
+    const invSelect = document.getElementById('inventory_id');
+    const facInput = document.getElementById('facility_name');
+    const authInput = document.getElementById('facility_authorisation');
+    const qtyInput = document.getElementById('quantity_received_kg');
+
+    transSelect.addEventListener('change', function () {
+        const sel = this.options[this.selectedIndex];
+        if (sel && sel.value) {
+            const invId = sel.getAttribute('data-inv-id');
+            if (invId) invSelect.value = invId;
+            if (sel.getAttribute('data-dest')) facInput.value = sel.getAttribute('data-dest');
+            if (sel.getAttribute('data-auth')) authInput.value = sel.getAttribute('data-auth');
+            if (sel.getAttribute('data-mass')) qtyInput.value = sel.getAttribute('data-mass');
+        }
+    });
+
+    invSelect.addEventListener('change', function () {
+        const sel = this.options[this.selectedIndex];
+        if (sel && sel.value && !qtyInput.value) {
+            qtyInput.value = sel.getAttribute('data-mass') || '';
+        }
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+
+{% block title %}Record Storage Safety Inspection - SludgeWise AI{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+    <!-- Breadcrumb & Header -->
+    <div class="row align-items-center mb-4">
+        <div class="col-lg-8">
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <a href="{{ url_for('lifecycle.storage_list') }}" class="text-muted text-xs text-decoration-none">
+                    <i class="bi bi-arrow-left me-1"></i>Storage Yards
+                </a>
+                <span class="text-muted text-xs">/</span>
+                <span class="text-warning text-xs fw-bold">Safety Inspection</span>
+            </div>
+            <h3 class="fw-bold mb-1 text-white">Record Yard Safety &amp; Environmental Inspection</h3>
+            <p class="text-muted mb-0 small">
+                Inspection monitoring checklist adhering to CPCB hazardous waste storage norms and EHS protocols.
+            </p>
+        </div>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="card bg-darker border-secondary border-opacity-25 shadow-lg">
+                <div class="card-header bg-dark border-secondary border-opacity-25 py-3">
+                    <h6 class="mb-0 text-white fw-bold">
+                        <i class="bi bi-clipboard-check text-warning me-2"></i>Storage Inspection Form &amp; Hazard Checklist
+                    </h6>
+                </div>
+                <div class="card-body p-4">
+                    <form action="{{ url_for('lifecycle.inspection_new') }}" method="POST" enctype="multipart/form-data">
+                        <!-- Inspection Context -->
+                        <div class="row g-3 mb-4 p-3 bg-dark rounded border border-secondary border-opacity-25">
+                            <div class="col-md-6">
+                                <label class="form-label text-xs text-muted fw-bold">Storage Area Inspected *</label>
+                                <select name="storage_area_id" class="form-select form-select-sm bg-darker text-white border-secondary" required>
+                                    <option value="">-- Choose Storage Bay --</option>
+                                    {% for area in storage_areas %}
+                                    <option value="{{ area.id }}" {% if selected_area_id and area.id == selected_area_id %}selected{% endif %}>
+                                        {{ area.name }} ({{ area.area_code }}) - {{ area.storage_type }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label text-xs text-muted fw-bold">Inspector Name *</label>
+                                <input type="text" name="inspector_name" class="form-control form-control-sm bg-darker text-white border-secondary" 
+                                       value="{{ current_user.full_name }}" required>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label text-xs text-muted fw-bold">Overall Severity Level *</label>
+                                <select name="severity" class="form-select form-select-sm bg-darker text-white border-secondary" required>
+                                    <option value="Low">Low (Routine / Normal)</option>
+                                    <option value="Medium">Medium (Attention Required)</option>
+                                    <option value="High">High (Immediate Action Required)</option>
+                                    <option value="Critical">Critical (Immediate Hazard / Spillage)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Environmental & Physical Hazard Checklist -->
+                        <h6 class="text-warning fw-bold text-xs text-uppercase mb-3">
+                            <i class="bi bi-check2-all me-1"></i>Environmental &amp; Safety Hazard Checklist
+                        </h6>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <div class="form-check p-2 rounded bg-dark border border-secondary border-opacity-25">
+                                    <input class="form-check-input ms-1" type="checkbox" name="leakage_spillage" value="yes" id="chk_spill">
+                                    <label class="form-check-label text-white text-xs ms-2 fw-bold" for="chk_spill">
+                                        Leakage or Sludge Spillage Detected
+                                    </label>
+                                    <div class="text-xxs text-muted ms-4">Evidence of cake seepage, bund cracking, or uncontained wet sludge.</div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-check p-2 rounded bg-dark border border-secondary border-opacity-25">
+                                    <input class="form-check-input ms-1" type="checkbox" name="leachate_accumulation" value="yes" id="chk_leachate">
+                                    <label class="form-check-label text-white text-xs ms-2 fw-bold" for="chk_leachate">
+                                        Leachate Accumulation / Sump Overflow
+                                    </label>
+                                    <div class="text-xxs text-muted ms-4">Standing dark liquid in runoff channels or leachate collection trench.</div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-check p-2 rounded bg-dark border border-secondary border-opacity-25">
+                                    <input class="form-check-input ms-1" type="checkbox" name="unusual_odour" value="yes" id="chk_odour">
+                                    <label class="form-check-label text-white text-xs ms-2 fw-bold" for="chk_odour">
+                                        Unusual Septic Odour / H₂S Evolution
+                                    </label>
+                                    <div class="text-xxs text-muted ms-4">Anaerobic decay, rotten egg smell, or volatile chemical emissions.</div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-check p-2 rounded bg-dark border border-secondary border-opacity-25">
+                                    <input class="form-check-input ms-1" type="checkbox" name="damaged_containers" value="yes" id="chk_containers">
+                                    <label class="form-check-label text-white text-xs ms-2 fw-bold" for="chk_containers">
+                                        Damaged Bags, Drums, or Silo Cracks
+                                    </label>
+                                    <div class="text-xxs text-muted ms-4">Torn jumbo bags, rusted drums, or structural cracks in containment wall.</div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-check p-2 rounded bg-dark border border-secondary border-opacity-25">
+                                    <input class="form-check-input ms-1" type="checkbox" name="improper_labelling" value="yes" id="chk_labels">
+                                    <label class="form-check-label text-white text-xs ms-2 fw-bold" for="chk_labels">
+                                        Improper or Missing Hazardous Waste Labels
+                                    </label>
+                                    <div class="text-xxs text-muted ms-4">Form 9 hazardous waste placards, batch numbers, or hazard diamonds missing.</div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-check p-2 rounded bg-dark border border-secondary border-opacity-25">
+                                    <input class="form-check-input ms-1" type="checkbox" name="overflow_risk" value="yes" id="chk_overflow">
+                                    <label class="form-check-label text-white text-xs ms-2 fw-bold" for="chk_overflow">
+                                        Storage Overflow or Freeboard Risk
+                                    </label>
+                                    <div class="text-xxs text-muted ms-4">Sludge pile exceeds safe wall height or freeboard (&lt; 0.5m freeboard remaining).</div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-check p-2 rounded bg-dark border border-secondary border-opacity-25">
+                                    <input class="form-check-input ms-1" type="checkbox" name="poor_ventilation" value="yes" id="chk_vent">
+                                    <label class="form-check-label text-white text-xs ms-2 fw-bold" for="chk_vent">
+                                        Poor Ventilation / Stagnant Air
+                                    </label>
+                                    <div class="text-xxs text-muted ms-4">Exhaust fans offline, inadequate airflow in covered storage bays.</div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="p-2 rounded bg-dark border border-secondary border-opacity-25">
+                                    <label class="form-label text-xs text-white fw-bold mb-1">Housekeeping Condition *</label>
+                                    <select name="housekeeping_condition" class="form-select form-select-sm bg-darker text-white border-secondary">
+                                        <option value="Good" selected>Good (Clean access, perimeter tidy)</option>
+                                        <option value="Fair">Fair (Minor debris, requires sweeping)</option>
+                                        <option value="Poor">Poor (Cluttered, restricted emergency access)</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Observations & Corrective Actions -->
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label text-xs text-muted fw-bold">Inspector Observations &amp; Notes</label>
+                                <textarea name="observations" rows="3" class="form-control form-control-sm bg-dark text-white border-secondary"
+                                          placeholder="Detail any visual anomalies, pile conditions, or weather impacts (e.g. rain ingress)."></textarea>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-xs text-muted fw-bold">Suggested Corrective Action / SOP</label>
+                                <textarea name="corrective_action" rows="3" class="form-control form-control-sm bg-dark text-white border-secondary"
+                                          placeholder="e.g. Pump out leachate sump, re-label drums, apply lime top dressing for odor containment."></textarea>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label text-xs text-muted fw-bold">Upload Inspection Report / Photographic Evidence (Optional)</label>
+                                <input type="file" name="report_file" class="form-control form-control-sm bg-dark text-white border-secondary" accept=".pdf,.png,.jpg,.jpeg">
+                                <div class="text-xxs text-muted mt-1">Accepted formats: PDF, PNG, JPG (Max 16MB)</div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2">
+                            <a href="{{ url_for('lifecycle.storage_list') }}" class="btn btn-secondary btn-sm">Cancel</a>
+                            <button type="submit" class="btn btn-warning text-dark fw-bold btn-sm px-4">
+                                <i class="bi bi-shield-check me-1"></i>Submit Inspection Record
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

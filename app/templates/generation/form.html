@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+
+{% block title %}{% if log %}Edit Generation Record{% else %}Log Daily Sludge Generation{% endif %} | SLUDGEWISE AI{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+            <div>
+                <a href="{{ url_for('generation.index') }}" class="btn btn-sm btn-outline-secondary mb-2">
+                    <i class="bi bi-arrow-left me-1"></i>Back to Generation Logs
+                </a>
+                <h4 class="fw-bold text-dark mb-0">
+                    {% if log %}
+                        <i class="bi bi-pencil-square text-primary me-2"></i>Edit Wastewater & Sludge Record #{{ log.id }}
+                    {% else %}
+                        <i class="bi bi-plus-circle-fill text-brand me-2"></i>Log Daily Wastewater & Sludge Generation
+                    {% endif %}
+                </h4>
+            </div>
+            <span class="badge bg-primary-subtle text-primary border border-primary-subtle">
+                Mass Balance Automation
+            </span>
+        </div>
+
+        <div class="card border-0 shadow-sm rounded-3">
+            <div class="card-body p-4 bg-white">
+                <form method="POST" action="{% if log %}{{ url_for('generation.edit', id=log.id) }}{% else %}{{ url_for('generation.add') }}{% endif %}">
+                    
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Industrial Facility *</label>
+                            <select name="plant_id" class="form-select" required>
+                                {% for p in plants %}
+                                    <option value="{{ p.id }}" {% if (log and log.plant_id == p.id) or (not log and default_plant and default_plant.id == p.id) %}selected{% endif %}>
+                                        {{ p.name }} ({{ p.industry_type }})
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Log Date *</label>
+                            <input type="date" name="log_date" class="form-control" value="{% if log %}{{ log.log_date }}{% else %}{{ now().date() if now is defined else '' }}{% endif %}" id="logDateInput" required>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Wastewater Treated *</label>
+                            <div class="input-group">
+                                <input type="number" step="0.1" min="0.1" name="wastewater_treated_m3" id="input_ww" class="form-control font-mono" placeholder="e.g. 1500" value="{{ log.wastewater_treated_m3 if log else '' }}" required>
+                                <span class="input-group-text bg-light text-muted text-xs">m³/day</span>
+                            </div>
+                            <div class="form-text text-xxs">Daily volume processed through ETP.</div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Wet Sludge Produced *</label>
+                            <div class="input-group">
+                                <input type="number" step="0.1" min="0" name="wet_sludge_kg" id="input_sludge" class="form-control font-mono" placeholder="e.g. 4500" value="{{ log.wet_sludge_kg if log else '' }}" required>
+                                <span class="input-group-text bg-light text-muted text-xs">kg wet</span>
+                            </div>
+                            <div class="form-text text-xxs">Total raw wet sludge mass generated.</div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Moisture Content *</label>
+                            <div class="input-group">
+                                <input type="number" step="0.1" min="0" max="100" name="moisture_pct" id="input_moisture" class="form-control font-mono" placeholder="e.g. 96.5" value="{{ log.moisture_pct if log else '96.5' }}" required>
+                                <span class="input-group-text bg-light text-muted text-xs">%</span>
+                            </div>
+                            <div class="form-text text-xxs">Moisture % from quick oven/analyzer.</div>
+                        </div>
+                    </div>
+
+                    <!-- Live Engineering Calculation Box -->
+                    <div class="card bg-surface border border-secondary border-opacity-25 rounded-3 p-3 my-4">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <span class="text-xs fw-bold text-uppercase text-secondary">
+                                <i class="bi bi-cpu text-primary me-1"></i>Real-time Engineering Mass Balance
+                            </span>
+                            <span class="badge bg-success-subtle text-success text-xxs">Auto Computed</span>
+                        </div>
+                        <div class="row g-2 text-center">
+                            <div class="col-4">
+                                <div class="p-2 rounded bg-white border">
+                                    <div class="text-xxs text-muted text-uppercase">Generation Rate</div>
+                                    <div class="fs-5 fw-bold text-warning font-mono" id="preview_rate">0.000</div>
+                                    <div class="text-xxs text-muted">kg / m³ treated</div>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="p-2 rounded bg-white border">
+                                    <div class="text-xxs text-muted text-uppercase">Dry Solids (DS)</div>
+                                    <div class="fs-5 fw-bold text-success font-mono" id="preview_ds">0.00</div>
+                                    <div class="text-xxs text-muted">kg pure solids</div>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="p-2 rounded bg-white border">
+                                    <div class="text-xxs text-muted text-uppercase">Water Mass</div>
+                                    <div class="fs-5 fw-bold text-info font-mono" id="preview_water">0.00</div>
+                                    <div class="text-xxs text-muted">kg liquid water</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label text-xs fw-bold text-muted text-uppercase">Treatment Train / Stream</label>
+                        <input type="text" name="treatment_line" class="form-control" value="{{ log.treatment_line if log else 'Primary Physicochemical + Extended Aeration MBBR' }}" placeholder="e.g. Flash Coagulation + DAF + MBBR">
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label text-xs fw-bold text-muted text-uppercase">Operator Observations & Remarks</label>
+                        <textarea name="operator_notes" class="form-control" rows="2" placeholder="Note chemical adjustments, influent spikes, or color/odor variations...">{{ log.operator_notes if log else '' }}</textarea>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="{{ url_for('generation.index') }}" class="btn btn-outline-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-brand fw-bold text-dark px-4">
+                            <i class="bi bi-check-circle me-1"></i>{% if log %}Save Changes{% else %}Commit Generation Log{% endif %}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const inputDate = document.getElementById('logDateInput');
+    if (inputDate && !inputDate.value) {
+        inputDate.value = new Date().toISOString().split('T')[0];
+    }
+
+    const wwEl = document.getElementById('input_ww');
+    const sludgeEl = document.getElementById('input_sludge');
+    const moistureEl = document.getElementById('input_moisture');
+
+    function updatePreview() {
+        const ww = parseFloat(wwEl.value) || 0.0;
+        const sludge = parseFloat(sludgeEl.value) || 0.0;
+        const moisture = parseFloat(moistureEl.value) || 0.0;
+
+        let rate = 0.0;
+        if (ww > 0) {
+            rate = sludge / ww;
+        }
+
+        const moistureFrac = moisture / 100.0;
+        const solidsFrac = Math.max(0.0, 1.0 - moistureFrac);
+
+        const waterKg = sludge * moistureFrac;
+        const dsKg = sludge * solidsFrac;
+
+        document.getElementById('preview_rate').textContent = rate.toFixed(3);
+        document.getElementById('preview_ds').textContent = dsKg.toFixed(2);
+        document.getElementById('preview_water').textContent = waterKg.toFixed(2);
+    }
+
+    wwEl.addEventListener('input', updatePreview);
+    sludgeEl.addEventListener('input', updatePreview);
+    moistureEl.addEventListener('input', updatePreview);
+    updatePreview();
+});
+</script>
+{% endblock %}

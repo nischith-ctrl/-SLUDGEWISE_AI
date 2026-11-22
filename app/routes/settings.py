@@ -1,0 +1,126 @@
+"""
+SLUDGEWISE AI – System Settings & User Management Routes
+Enterprise Role-Based Access Control and Industrial Settings
+"""
+
+from datetime import datetime, timezone
+from flask import Blueprint, render_template, request, redirect, url_for, flash
+from flask_login import login_required, current_user
+from werkzeug.security import generate_password_hash
+
+from app.models import db, User, Plant, SystemSetting
+
+settings_bp = Blueprint('settings', __name__, url_prefix='/settings')
+
+
+@settings_bp.route('/', methods=['GET', 'POST'])
+@login_required
+def index():
+    """
+    System & Plant Configuration Console:
+    - Configurable statutory storage limits (default 90 days pursuant to HOWM Rule 8)
+    - Warning capacity thresholds
+    - Facility consent numbers
+    """
+    plant = Plant.query.first()
+    settings = {s.setting_key: s.setting_value for s in SystemSetting.query.all()}
+
+    if request.method == 'POST':
+        if current_user.role not in ['Admin', 'Plant Engineer']:
+            flash("Permission Denied: Only Administrators can update system settings.", "danger")
+            return redirect(url_for('settings.index'))
+
+        keys = ['MAX_STORAGE_DAYS_LIMIT', 'STORAGE_CAPACITY_WARNING_PCT', 'KSPCB_CONSENT_REF', 'CPCB_ZONE_OFFICE', 'DEFAULT_ELECTRICITY_TARIFF']
+        for k in keys:
+            val = request.form.get(k, '').strip()
+            setting_obj = SystemSetting.query.filter_by(setting_key=k).first()
+            if not setting_obj:
+                setting_obj = SystemSetting(setting_key=k, setting_value=val)
+                db.session.add(setting_obj)
+            else:
+                setting_obj.setting_value = val
+                setting_obj.updated_at = datetime.now(timezone.utc)
+
+        db.session.commit()
+        flash("System configuration parameters updated successfully.", "success")
+        return redirect(url_for('settings.index'))
+
+    return render_template('settings/index.html', plant=plant, settings=settings)
+
+
+@settings_bp.route('/users', methods=['GET'])
+@login_required
+def user_list():
+    """
+    User Management:
+    - Lists all plant engineers, admins, EHS officers, and operators
+    - Role-based access control review (Admin, Plant Engineer, EHS Officer only)
+    """
+    if current_user.role not in ['Admin', 'Plant Engineer', 'EHS Officer']:
+        flash("Permission Denied: Operator accounts cannot access user administration.", "danger")
+        return redirect(url_for('settings.index'))
+
+    users = User.query.order_by(User.role.asc(), User.username.asc()).all()
+    plants = Plant.query.all()
+    return render_template('settings/users.html', users=users, plants=plants)
+
+
+@settings_bp.route('/users/new', methods=['POST'])
+@login_required
+def user_new():
+    """
+    Registers a new operator or compliance officer.
+    """
+    if current_user.role != 'Admin':
+        flash("Permission Denied: Only Admins can create new user accounts.", "danger")
+        return redirect(url_for('settings.user_list'))
+
+    username = request.form.get('username', '').strip()
+    email = request.form.get('email', '').strip()
+    full_name = request.form.get('full_name', '').strip()
+    role = request.form.get('role', 'Operator')
+    password = request.form.get('password', '')
+    plant_id = request.form.get('plant_id', type=int)
+
+    if not all([username, email, full_name, password]):
+        flash("All fields (Username, Email, Full Name, Password) are required.", "danger")
+        return redirect(url_for('settings.user_list'))
+
+    if User.query.filter((User.username == username) | (User.email == email)).first():
+        flash("A user with this username or email already exists.", "danger")
+        return redirect(url_for('settings.user_list'))
+
+    new_user = User(
+        username=username,
+        email=email,
+        full_name=full_name,
+        role=role,
+        plant_id=plant_id
+    )
+    new_user.set_password(password)
+    db.session.add(new_user)
+    db.session.commit()
+
+    flash(f'User "{username}" ({role}) successfully registered.', "success")
+    return redirect(url_for('settings.user_list'))
+
+
+@settings_bp.route('/reset-demo-data', methods=['POST'])
+@login_required
+def reset_demo_data():
+    """
+    Option to re-seed or reload simulated demo data without resetting genuine accounts.
+    """
+    if current_user.role != 'Admin':
+        flash("Permission Denied: Admin authorization required to reload demo dataset.", "danger")
+        return redirect(url_for('settings.index'))
+
+    from seed import seed_database
+    try:
+        # Runs seed logic to ensure standard demo batches and checklists are populated
+        seed_database()
+        flash("Simulated industrial demo dataset re-initialized successfully. All baseline batches verified.", "success")
+    except Exception as e:
+        flash(f"Error resetting demo dataset: {str(e)}", "danger")
+
+    return redirect(url_for('settings.index'))

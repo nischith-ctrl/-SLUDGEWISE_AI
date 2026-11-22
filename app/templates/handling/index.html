@@ -1,0 +1,356 @@
+{% extends "base.html" %}
+
+{% block title %}Handling Difficulty Analysis | SLUDGEWISE AI{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+    <div class="col-12 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+        <div>
+            <h4 class="fw-bold text-dark mb-1 d-flex align-items-center gap-2">
+                <i class="bi bi-gear-wide-connected text-warning"></i>
+                <span>Handling Difficulty & Operational Troubleshooting</span>
+            </h4>
+            <p class="text-muted text-sm mb-0">
+                Thickening, dewatering, and drying diagnostics with explainable root causes and corrective actions.
+            </p>
+        </div>
+        <div>
+            <button class="btn btn-brand text-dark fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#newIssueModal">
+                <i class="bi bi-exclamation-diamond me-1"></i>Report Handling Problem
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Severity & Status KPI Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="card kpi-card shadow-sm border-0 rounded-3 p-3 h-100">
+            <span class="text-xs text-muted text-uppercase fw-bold">Active Open Issues</span>
+            <div class="fs-3 fw-bold text-danger font-mono mt-1">{{ open_issues|length }}</div>
+            <div class="text-xxs text-muted mt-2">Awaiting operator intervention</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card kpi-card shadow-sm border-0 rounded-3 p-3 h-100">
+            <span class="text-xs text-muted text-uppercase fw-bold">In-Progress Actions</span>
+            <div class="fs-3 fw-bold text-warning font-mono mt-1">{{ in_progress_issues|length }}</div>
+            <div class="text-xxs text-muted mt-2">Adjustments currently active</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card kpi-card shadow-sm border-0 rounded-3 p-3 h-100">
+            <span class="text-xs text-muted text-uppercase fw-bold">Resolved Difficulties</span>
+            <div class="fs-3 fw-bold text-success font-mono mt-1">{{ resolved_issues|length }}</div>
+            <div class="text-xxs text-muted mt-2">Documented troubleshooting fixes</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card kpi-card shadow-sm border-0 rounded-3 p-3 h-100">
+            <span class="text-xs text-muted text-uppercase fw-bold">Critical EHS Safety Alerts</span>
+            <div class="fs-3 fw-bold text-danger font-mono mt-1">{{ critical_count }}</div>
+            <div class="text-xxs text-danger mt-2">H₂S, thermal smoldering, cloth burst</div>
+        </div>
+    </div>
+</div>
+
+<!-- Stage & Status Filters -->
+<div class="card border-0 shadow-sm rounded-3 mb-4">
+    <div class="card-body p-3 bg-white">
+        <form method="GET" action="{{ url_for('handling.index') }}" class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label text-xs fw-bold text-muted text-uppercase">Process Stage</label>
+                <select name="stage" class="form-select form-select-sm">
+                    <option value="">All Process Stages</option>
+                    {% for s in stages %}
+                        <option value="{{ s }}" {% if selected_stage == s %}selected{% endif %}>{{ s }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label text-xs fw-bold text-muted text-uppercase">Status</label>
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">All Statuses</option>
+                    <option value="Open" {% if selected_status == 'Open' %}selected{% endif %}>Open</option>
+                    <option value="In-Progress" {% if selected_status == 'In-Progress' %}selected{% endif %}>In-Progress</option>
+                    <option value="Resolved" {% if selected_status == 'Resolved' %}selected{% endif %}>Resolved</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label text-xs fw-bold text-muted text-uppercase">Facility</label>
+                <select name="plant_id" class="form-select form-select-sm">
+                    <option value="">All Facilities</option>
+                    {% for p in plants %}
+                        <option value="{{ p.id }}" {% if selected_plant_id == p.id %}selected{% endif %}>{{ p.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-primary flex-grow-1">Filter</button>
+                <a href="{{ url_for('handling.index') }}" class="btn btn-sm btn-outline-secondary" title="Reset">
+                    <i class="bi bi-x-circle"></i>
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Handling Issues List -->
+<div class="row g-3">
+    {% for issue in issues %}
+    <div class="col-12">
+        <div class="card border-0 shadow-sm rounded-3 overflow-hidden border-start border-4 {% if issue.severity == 'Critical' %}border-danger{% elif issue.severity == 'High' %}border-warning{% elif issue.severity == 'Medium' %}border-primary{% else %}border-secondary{% endif %}">
+            <div class="card-body p-4 bg-white">
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-start gap-2 mb-3">
+                    <div>
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <span class="badge bg-dark text-white text-xs">{{ issue.process_stage }}</span>
+                            <span class="badge {% if issue.severity == 'Critical' %}bg-danger text-white{% elif issue.severity == 'High' %}bg-warning text-dark{% elif issue.severity == 'Medium' %}bg-primary-subtle text-primary{% else %}bg-light text-secondary border{% endif %} text-xs">
+                                Severity: {{ issue.severity }}
+                            </span>
+                            <span class="badge {% if issue.priority == 'Critical' %}bg-danger text-white{% elif issue.priority == 'High' %}bg-danger-subtle text-danger border border-danger-subtle{% elif issue.priority == 'Medium' %}bg-warning-subtle text-warning border border-warning-subtle{% else %}bg-light text-muted border{% endif %} text-xs">
+                                Priority: {{ issue.priority or 'Medium' }}
+                            </span>
+                            <span class="badge {% if issue.status == 'Open' %}bg-danger-subtle text-danger{% elif issue.status == 'In-Progress' %}bg-warning-subtle text-warning{% else %}bg-success-subtle text-success{% endif %} text-xs">
+                                Status: {{ issue.status }}
+                            </span>
+                        </div>
+                        <h5 class="fw-bold text-dark mb-1">{{ issue.issue_type }}</h5>
+                        <div class="text-xs text-muted">
+                            Facility: <strong>{{ issue.plant.name }}</strong> | Reported by <strong>{{ issue.reported_by }}</strong> on {{ issue.reported_at.strftime('%d-%b-%Y %H:%M') }}
+                            {% if issue.batch %} | Batch: <span class="font-mono text-primary">{{ issue.batch.batch_code }}</span>{% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Operator Status Update Form -->
+                    <div class="d-flex align-items-center gap-2">
+                        <form method="POST" action="{{ url_for('handling.update_status', id=issue.id) }}" class="d-flex align-items-center gap-1">
+                            <select name="status" class="form-select form-select-sm" style="width: 140px;">
+                                <option value="Open" {% if issue.status == 'Open' %}selected{% endif %}>Open</option>
+                                <option value="In-Progress" {% if issue.status == 'In-Progress' %}selected{% endif %}>In-Progress</option>
+                                <option value="Resolved" {% if issue.status == 'Resolved' %}selected{% endif %}>Resolved</option>
+                            </select>
+                            <button type="submit" class="btn btn-sm btn-outline-primary" title="Update Status">
+                                <i class="bi bi-arrow-repeat"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Problem Description -->
+                <div class="mb-3">
+                    <span class="text-xs fw-bold text-muted text-uppercase">Problem Description:</span>
+                    <p class="text-sm text-dark mb-0 bg-light p-2 rounded border mt-1">
+                        {{ issue.description }}
+                    </p>
+                    {% if issue.operational_impact %}
+                    <div class="mt-2 p-2 rounded bg-danger-subtle bg-opacity-25 border border-danger border-opacity-25 text-xs text-danger-emphasis">
+                        <strong><i class="bi bi-exclamation-octagon me-1"></i>Operational & Environmental Impact:</strong> {{ issue.operational_impact }}
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Hybrid Engineering Diagnosis & Corrective Actions Grid -->
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="p-3 rounded bg-warning-subtle bg-opacity-25 border border-warning border-opacity-25 h-100">
+                            <div class="text-xs fw-bold text-warning-emphasis text-uppercase mb-2 d-flex align-items-center gap-1">
+                                <i class="bi bi-search"></i>
+                                <span>Explainable Root Causes (Engineering Diagnosis)</span>
+                            </div>
+                            <div class="text-xs text-dark" style="white-space: pre-line;">
+                                {{ issue.possible_causes or 'Root cause investigation in progress.' }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="p-3 rounded bg-success-subtle bg-opacity-25 border border-success border-opacity-25 h-100">
+                            <div class="text-xs fw-bold text-success-emphasis text-uppercase mb-2 d-flex align-items-center gap-1">
+                                <i class="bi bi-tools"></i>
+                                <span>Suggested Corrective Actions (SOP Matrix)</span>
+                            </div>
+                            <div class="text-xs text-dark" style="white-space: pre-line;">
+                                {{ issue.suggested_actions or 'Follow standard plant operating guidelines.' }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {% if issue.resolution_notes %}
+                <div class="mt-3 p-2 rounded bg-light border text-xs">
+                    <strong class="text-success"><i class="bi bi-check-circle-fill me-1"></i>Resolution Notes:</strong> {{ issue.resolution_notes }}
+                    {% if issue.resolved_at %} <span class="text-muted">(Resolved on {{ issue.resolved_at.strftime('%d-%b-%Y') }})</span>{% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="col-12">
+        <div class="card border-0 shadow-sm rounded-3 p-5 text-center bg-white text-muted">
+            <i class="bi bi-shield-check fs-1 text-success mb-2"></i>
+            <h6>No Active Handling Difficulties Found</h6>
+            <p class="text-xs mb-0">All thickening, dewatering, and drying operations are currently operating within baseline limits.</p>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Modal: Report New Handling Issue -->
+<div class="modal fade" id="newIssueModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-dark text-white">
+                <h6 class="modal-title fw-bold">
+                    <i class="bi bi-exclamation-triangle-fill text-warning me-2"></i>Log Handling Problem & Trigger AI Diagnosis
+                </h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" action="{{ url_for('handling.add') }}">
+                <div class="modal-body p-4">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Facility *</label>
+                            <select name="plant_id" class="form-select" required>
+                                {% for p in plants %}
+                                    <option value="{{ p.id }}">{{ p.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Sludge Batch (Optional)</label>
+                            <select name="batch_id" class="form-select">
+                                <option value="">-- Standalone Operational Equipment --</option>
+                                {% for b in batches %}
+                                    <option value="{{ b.id }}">{{ b.batch_code }} ({{ b.sludge_type }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Process Stage *</label>
+                            <select name="process_stage" id="stageSelect" class="form-select" required>
+                                {% for s in stages %}
+                                    <option value="{{ s }}">{{ s }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Difficulty / Symptom *</label>
+                            <select name="issue_type" id="issueTypeSelect" class="form-select" required>
+                                <!-- Populated dynamically by JavaScript -->
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Severity *</label>
+                            <select name="severity" id="severitySelect" class="form-select font-mono" required>
+                                <option value="Low">Low</option>
+                                <option value="Medium" selected>Medium</option>
+                                <option value="High">High</option>
+                                <option value="Critical">Critical</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Priority *</label>
+                            <select name="priority" id="prioritySelect" class="form-select font-mono" required>
+                                <option value="Low">Low</option>
+                                <option value="Medium" selected>Medium</option>
+                                <option value="High">High</option>
+                                <option value="Critical">Critical</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label text-xs fw-bold text-muted text-uppercase">Operational Problem Description *</label>
+                        <textarea name="description" class="form-control" rows="2" placeholder="Describe symptoms: feed pump pressure, filtrate clarity, cake release behavior, odor..." required></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label text-xs fw-bold text-muted text-uppercase">Operational & Environmental Impact</label>
+                        <textarea name="operational_impact" id="impactTextarea" class="form-control text-xs" rows="2" placeholder="Potential impact on throughput, operating cost, safety, or compliance..."></textarea>
+                    </div>
+
+                    <!-- Rule-Based Suggested Causes & Actions Preview -->
+                    <div class="card bg-light border p-3 rounded-3 mb-3">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <span class="text-xs fw-bold text-uppercase text-primary">
+                                <i class="bi bi-cpu me-1"></i>Rule-Based Diagnostic Auto-Fill
+                            </span>
+                            <span class="text-xxs text-muted">Editable by Operator</span>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label text-xxs fw-bold text-muted text-uppercase">Possible Root Causes</label>
+                            <textarea name="possible_causes" id="causesTextarea" class="form-control text-xs" rows="3"></textarea>
+                        </div>
+                        <div>
+                            <label class="form-label text-xxs fw-bold text-muted text-uppercase">Suggested Corrective Actions</label>
+                            <textarea name="suggested_actions" id="actionsTextarea" class="form-control text-xs" rows="3"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-brand fw-bold text-dark px-4">
+                        <i class="bi bi-check-circle me-1"></i>Log Issue
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+const knowledgeBase = {{ knowledge_base | tojson }};
+
+document.addEventListener('DOMContentLoaded', function() {
+    const stageSelect = document.getElementById('stageSelect');
+    const issueSelect = document.getElementById('issueTypeSelect');
+    const severitySelect = document.getElementById('severitySelect');
+    const prioritySelect = document.getElementById('prioritySelect');
+    const causesTextarea = document.getElementById('causesTextarea');
+    const actionsTextarea = document.getElementById('actionsTextarea');
+    const impactTextarea = document.getElementById('impactTextarea');
+
+    function populateIssues() {
+        const stage = stageSelect.value;
+        const issues = knowledgeBase[stage] || {};
+        
+        issueSelect.innerHTML = '';
+        Object.keys(issues).forEach((iss, index) => {
+            const opt = document.createElement('option');
+            opt.value = iss;
+            opt.textContent = iss;
+            if (index === 0) opt.selected = true;
+            issueSelect.appendChild(opt);
+        });
+
+        updateDiagnostic();
+    }
+
+    function updateDiagnostic() {
+        const stage = stageSelect.value;
+        const issue = issueSelect.value;
+        const data = (knowledgeBase[stage] && knowledgeBase[stage][issue]) || null;
+
+        if (data) {
+            causesTextarea.value = data.causes || '';
+            actionsTextarea.value = data.actions || '';
+            if (impactTextarea) impactTextarea.value = data.operational_impact || '';
+            severitySelect.value = data.default_severity || 'Medium';
+            if (prioritySelect) prioritySelect.value = data.default_priority || data.default_severity || 'Medium';
+        } else {
+            causesTextarea.value = '';
+            actionsTextarea.value = '';
+            if (impactTextarea) impactTextarea.value = '';
+        }
+    }
+
+    stageSelect.addEventListener('change', populateIssues);
+    issueSelect.addEventListener('change', updateDiagnostic);
+
+    populateIssues();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,115 @@
+:root {
+    --brand-primary: #10b981;
+    --brand-amber: #f59e0b;
+    --brand-accent: #06b6d4;
+    --industrial-dark: #0f172a;
+    --industrial-darker: #090d16;
+    --industrial-card: #1e293b;
+    --surface-bg: #f8fafc;
+    --text-main: #1e293b;
+    --text-muted: #64748b;
+}
+
+body {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: var(--text-main);
+    background-color: var(--surface-bg);
+}
+
+.font-mono {
+    font-family: 'JetBrains Mono', monospace;
+}
+
+.text-xs { font-size: 0.8125rem; }
+.text-xxs { font-size: 0.72rem; }
+.text-sm { font-size: 0.875rem; }
+
+.bg-surface { background-color: var(--surface-bg); }
+.bg-industrial-dark { background-color: var(--industrial-dark); }
+.bg-darker { background-color: var(--industrial-darker); }
+.bg-card { background-color: var(--industrial-card); }
+
+.text-brand { color: var(--brand-primary); }
+.btn-brand {
+    background-color: var(--brand-primary);
+    color: #042f2e;
+    border: none;
+    transition: all 0.2s ease-in-out;
+}
+.btn-brand:hover {
+    background-color: #059669;
+    color: #ffffff;
+}
+
+/* Sidebar styling */
+.sidebar {
+    width: 260px;
+    min-height: 100vh;
+    transition: all 0.3s;
+}
+
+.sidebar-heading {
+    height: 70px;
+}
+
+.brand-icon-box {
+    width: 42px;
+    height: 42px;
+    background: rgba(16, 185, 129, 0.15);
+}
+
+.sidebar-link {
+    color: #94a3b8;
+    text-decoration: none;
+    font-size: 0.875rem;
+    font-weight: 500;
+    transition: all 0.15s ease-in-out;
+}
+
+.sidebar-link:hover {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.sidebar-link.active {
+    color: #ffffff;
+    background: linear-gradient(90deg, rgba(16, 185, 129, 0.22) 0%, rgba(16, 185, 129, 0.05) 100%);
+    border-left: 3px solid var(--brand-primary);
+}
+
+.avatar-sm {
+    width: 36px;
+    height: 36px;
+    font-size: 0.85rem;
+}
+
+/* KPI Cards */
+.kpi-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0 !important;
+    transition: transform 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+}
+.kpi-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.07), 0 4px 6px -2px rgba(0, 0, 0, 0.03) !important;
+}
+
+.kpi-icon-badge {
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+}
+
+/* Table styling */
+.table-hover tbody tr:hover {
+    background-color: #f1f5f9;
+}
+
+.btn-xs {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.75rem;
+    border-radius: 0.25rem;
+}

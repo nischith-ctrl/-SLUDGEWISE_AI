@@ -1,0 +1,550 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} - SludgeWise AI{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+    <!-- Top Action Breadcrumb & Title -->
+    <div class="row align-items-center mb-4">
+        <div class="col-lg-7">
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <a href="{{ url_for('cost_analysis.index') }}" class="text-muted text-xs text-decoration-none">
+                    <i class="bi bi-arrow-left me-1"></i>Cost Analysis Console
+                </a>
+                <span class="text-muted text-xs">/</span>
+                <span class="text-brand text-xs fw-bold">Financial Comparison Details</span>
+            </div>
+            <h3 class="fw-bold mb-1 text-white d-flex align-items-center gap-2">
+                {{ title }}
+                {% if preview_mode %}
+                <span class="badge bg-warning text-dark text-xxs">Simulation Preview (Unsaved)</span>
+                {% else %}
+                <span class="badge bg-success-subtle text-success text-xxs">Saved Record #{{ analysis.id }}</span>
+                {% endif %}
+            </h3>
+            <p class="text-muted mb-0 small">
+                Facility: <span class="text-white fw-bold">{{ plant.name }}</span> | 
+                Batch: <span class="text-white">{{ batch.batch_code if batch else 'Plant Baseline' }}</span> | 
+                Date: <span class="text-white">{{ created_at.strftime('%d-%b-%Y %H:%M') }}</span>
+            </p>
+        </div>
+        <div class="col-lg-5 text-end d-flex justify-content-end gap-2">
+            {% if not preview_mode %}
+            <a href="{{ url_for('cost_analysis.export_excel', id=analysis.id) }}" class="btn btn-outline-success btn-sm">
+                <i class="bi bi-file-earmark-excel me-1"></i>Export Excel (.xlsx)
+            </a>
+            <a href="{{ url_for('cost_analysis.print_report', id=analysis.id) }}" target="_blank" class="btn btn-outline-light btn-sm">
+                <i class="bi bi-printer me-1"></i>Print PDF Report
+            </a>
+            {% if current_user.role in ['Admin', 'Plant Engineer'] %}
+            <a href="{{ url_for('cost_analysis.edit', id=analysis.id) }}" class="btn btn-outline-info btn-sm">
+                <i class="bi bi-pencil me-1"></i>Edit
+            </a>
+            {% endif %}
+            {% else %}
+            <button onclick="history.back()" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left me-1"></i>Back to Form
+            </button>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Lowest Cost & Validation Highlight Cards -->
+    <div class="row g-3 mb-4">
+        {% if comparison.lowest_cost_option and comparison.all_complete %}
+        <div class="col-md-4">
+            <div class="card bg-darker border-success border-opacity-50 p-3 h-100 shadow">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="text-xxs text-uppercase text-muted fw-bold">Lowest Annual OPEX</span>
+                    <span class="badge bg-success-subtle text-success text-xxs">Best Operating Cost</span>
+                </div>
+                <div class="fs-4 fw-bold text-success font-monospace">
+                    {{ comparison.lowest_cost_option.lowest_annual_opex.formatted_annual }}
+                </div>
+                <div class="text-xs text-white mt-1">
+                    <i class="bi bi-trophy-fill text-warning me-1"></i>{{ comparison.lowest_cost_option.lowest_annual_opex.technology_name }}
+                </div>
+                <div class="text-xxs text-muted mt-1">
+                    Daily OPEX: {{ (comparison.lowest_cost_option.lowest_annual_opex.daily_opex or 0)|inr }}/day (at {{ operating_days_per_year }} operating days)
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card bg-darker border-info border-opacity-50 p-3 h-100 shadow">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="text-xxs text-uppercase text-muted fw-bold">Lowest 1st-Year Total Cost</span>
+                    <span class="badge bg-info-subtle text-info text-xxs">CAPEX + Year 1 OPEX</span>
+                </div>
+                <div class="fs-4 fw-bold text-info font-monospace">
+                    {{ comparison.lowest_cost_option.lowest_first_year.formatted_first_year }}
+                </div>
+                <div class="text-xs text-white mt-1">
+                    Combines capital outlay and full year operational running expense.
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card bg-darker border-secondary border-opacity-50 p-3 h-100 shadow">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="text-xxs text-uppercase text-muted fw-bold">Lowest Initial CAPEX</span>
+                    <span class="badge bg-dark border border-secondary text-muted text-xxs">Equipment + Civil</span>
+                </div>
+                <div class="fs-4 fw-bold text-white font-monospace">
+                    {{ comparison.lowest_cost_option.lowest_capex.formatted_capex }}
+                </div>
+                <div class="text-xs text-muted mt-1">
+                    Minimum initial capital allocation for installation and machinery.
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="col-12">
+            <div class="alert alert-warning border border-warning border-opacity-50 bg-darker text-white p-3 mb-0 d-flex align-items-center gap-3">
+                <i class="bi bi-exclamation-triangle-fill fs-3 text-warning"></i>
+                <div>
+                    <h6 class="mb-1 text-warning fw-bold">Lowest-Cost Comparison Unavailable</h6>
+                    <p class="mb-0 text-xs text-muted">
+                        {{ comparison.comparison_status }}
+                        <br>
+                        <em>Rule Enforcement: SLUDGEWISE AI never declares a technology the cheapest if any required cost component is missing or incomplete.</em>
+                    </p>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Visualizations: Chart.js Grid -->
+    <div class="row g-4 mb-4">
+        <!-- Chart 1: CAPEX vs Annual OPEX vs First Year Total -->
+        <div class="col-lg-6">
+            <div class="card bg-darker border-secondary border-opacity-25 h-100 shadow">
+                <div class="card-header bg-dark border-secondary border-opacity-25 py-2 d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0 text-white text-xs fw-bold">
+                        <i class="bi bi-bar-chart-fill text-brand me-2"></i>First-Year Total Cost Breakdown (CAPEX + OPEX)
+                    </h6>
+                    <span class="text-xxs text-muted">₹ INR</span>
+                </div>
+                <div class="card-body p-3">
+                    <div style="height: 280px;">
+                        <canvas id="chartFirstYearStacked"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chart 2: Daily OPEX Comparison -->
+        <div class="col-lg-6">
+            <div class="card bg-darker border-secondary border-opacity-25 h-100 shadow">
+                <div class="card-header bg-dark border-secondary border-opacity-25 py-2 d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0 text-white text-xs fw-bold">
+                        <i class="bi bi-graph-up text-info me-2"></i>Daily Operating Expenditure (OPEX ₹/day)
+                    </h6>
+                    <span class="text-xxs text-muted">Recurring Daily Running Cost</span>
+                </div>
+                <div class="card-body p-3">
+                    <div style="height: 280px;">
+                        <canvas id="chartDailyOpex"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chart 3: OPEX Cost Component Breakdown (Electricity, Chem, Labour, etc) -->
+        <div class="col-lg-12">
+            <div class="card bg-darker border-secondary border-opacity-25 shadow">
+                <div class="card-header bg-dark border-secondary border-opacity-25 py-2 d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0 text-white text-xs fw-bold">
+                        <i class="bi bi-pie-chart-fill text-warning me-2"></i>OPEX Category Breakdown by Technology (Power, Chemicals, Labour, Transport, Disposal)
+                    </h6>
+                    <span class="text-xxs text-muted">Stacked Daily OPEX Composition</span>
+                </div>
+                <div class="card-body p-3">
+                    <div style="height: 300px;">
+                        <canvas id="chartOpexBreakdown"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Side-by-Side Detailed Parameter Matrix -->
+    <div class="card bg-darker border-secondary border-opacity-25 shadow mb-4">
+        <div class="card-header bg-dark border-secondary border-opacity-25 py-3 d-flex justify-content-between align-items-center">
+            <h5 class="mb-0 text-white fw-bold">
+                <i class="bi bi-table text-brand me-2"></i>Comprehensive Side-by-Side Cost Matrix
+            </h5>
+            <span class="text-xs text-muted">Throughput: {{ "{:,.0f}".format(daily_wet_sludge_kg) }} kg/day ({{ "{:,.0f}".format(daily_dry_solids_kg) }} kg DS)</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-dark table-bordered table-hover mb-0 align-middle">
+                    <thead>
+                        <tr class="table-light text-dark text-xs text-uppercase">
+                            <th style="width: 280px;" class="ps-3">Cost Parameter</th>
+                            <th style="width: 120px;">Category</th>
+                            {% for item in comparison.tech_items %}
+                            <th class="text-end font-monospace {% if comparison.lowest_cost_option and item.technology_name == comparison.lowest_cost_option.lowest_annual_opex.technology_name %}bg-success-subtle text-success fw-bold{% endif %}">
+                                {{ item.technology_name }}
+                            </th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody class="text-sm">
+                        <!-- CAPEX Group -->
+                        <tr class="table-dark">
+                            <td colspan="{{ comparison.tech_items|length + 2 }}" class="ps-3 fw-bold text-info text-xs text-uppercase bg-dark">
+                                <i class="bi bi-building me-2"></i>Capital Expenditure (One-Time Outlay)
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="ps-3">Equipment Purchase Cost</td>
+                            <td><span class="badge bg-secondary text-xxs">CAPEX</span></td>
+                            {% for item in comparison.tech_items %}
+                            <td class="text-end font-monospace text-xs">{{ item.equipment_cost|inr }}</td>
+                            {% endfor %}
+                        </tr>
+                        <tr>
+                            <td class="ps-3">Installation Cost</td>
+                            <td><span class="badge bg-secondary text-xxs">CAPEX</span></td>
+                            {% for item in comparison.tech_items %}
+                            <td class="text-end font-monospace text-xs">{{ item.installation_cost|inr }}</td>
+                            {% endfor %}
+                        </tr>
+                        <tr>
+                            <td class="ps-3">Civil Construction Works</td>
+                            <td><span class="badge bg-secondary text-xxs">CAPEX</span></td>
+                            {% for item in comparison.tech_items %}
+                            <td class="text-end font-monospace text-xs">{{ item.civil_cost|inr }}</td>
+                            {% endfor %}
+                        </tr>
+                        <tr>
+                            <td class="ps-3">Additional Setup & Piping</td>
+                            <td><span class="badge bg-secondary text-xxs">CAPEX</span></td>
+                            {% for item in comparison.tech_items %}
+                            <td class="text-end font-monospace text-xs">{{ item.additional_setup_cost|inr }}</td>
+                            {% endfor %}
+                        </tr>
+                        <tr class="table-active fw-bold">
+                            <td class="ps-3 text-white">TOTAL CAPEX</td>
+                            <td><span class="badge bg-info text-dark text-xxs">One-Time</span></td>
+                            {% for item in comparison.tech_items %}
+                            <td class="text-end font-monospace text-sm text-info fw-bold">{{ item.total_capex|inr }}</td>
+                            {% endfor %}
+                        </tr>
+
+                        <!-- OPEX Group -->
+                        <tr class="table-dark">
+                            <td colspan="{{ comparison.tech_items|length + 2 }}" class="ps-3 fw-bold text-brand text-xs text-uppercase bg-dark">
+                                <i class="bi bi-lightning-charge me-2"></i>Operating Expenditure (Recurring Running Costs)
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="ps-3">Daily Power (kWh/day @ tariff)</td>
+                            <td><span class="badge bg-secondary text-xxs">OPEX</span></td>
+                            {% for item in comparison.tech_items %}
+                            <td class="text-end font-monospace text-xs">
+                                {{ item.daily_electricity_kwh }} kWh @ ₹{{ item.electricity_tariff }}/kWh
+                                <div class="text-muted text-xxs">{{ item.daily_electricity_cost|inr }}/day</div>
+                            </td>
+                            {% endfor %}
+                        </tr>
+                        <tr>
+                            <td class="ps-3">Chemical / Polymer Conditioning</td>
+                            <td><span class="badge bg-secondary text-xxs">OPEX</span></td>
+                            {% for item in comparison.tech_items %}
+                            <td class="text-end font-monospace text-xs">
+                                {{ item.daily_chemical_kg }} kg @ ₹{{ item.chemical_cost_per_kg }}/kg
+                                <div class="text-muted text-xxs">{{ item.daily_chemical_cost|inr }}/day</div>
+                            </td>
+                            {% endfor %}
+                        </tr>
+                        <tr>
+                            <td class="ps-3">Daily Labour Overhead</td>
+                            <td><span class="badge bg-secondary text-xxs">OPEX</span></td>
+                            {% for item in comparison.tech_items %}
+                            <td class="text-end font-monospace text-xs">{{ item.daily_labour_cost|inr }}/day</td>
+                            {% endfor %}
+                        </tr>
+                        <tr>
+                            <td class="ps-3">Daily Routine Maintenance</td>
+                            <td><span class="badge bg-secondary text-xxs">OPEX</span></td>
+                            {% for item in comparison.tech_items %}
+                            <td class="text-end font-monospace text-xs">{{ item.daily_maintenance_cost|inr }}/day</td>
+                            {% endfor %}
+                        </tr>
+                        <tr>
+                            <td class="ps-3">Haulage & Cake Transport</td>
+                            <td><span class="badge bg-secondary text-xxs">OPEX</span></td>
+                            {% for item in comparison.tech_items %}
+                            <td class="text-end font-monospace text-xs">{{ item.daily_transport_cost|inr }}/day</td>
+                            {% endfor %}
+                        </tr>
+                        <tr>
+                            <td class="ps-3">Disposal Tipping Fee</td>
+                            <td><span class="badge bg-secondary text-xxs">OPEX</span></td>
+                            {% for item in comparison.tech_items %}
+                            <td class="text-end font-monospace text-xs">
+                                {{ item.daily_disposal_mass_kg|round(0) }} kg @ ₹{{ item.disposal_cost_per_kg }}/kg
+                                <div class="text-muted text-xxs">{{ item.daily_disposal_cost|inr }}/day</div>
+                            </td>
+                            {% endfor %}
+                        </tr>
+                        <tr class="table-active">
+                            <td class="ps-3 text-white fw-bold">DAILY OPEX (₹/day)</td>
+                            <td><span class="badge bg-brand text-dark text-xxs fw-bold">Daily Recurring</span></td>
+                            {% for item in comparison.tech_items %}
+                            <td class="text-end font-monospace text-sm text-brand fw-bold">{{ item.daily_opex|inr }}</td>
+                            {% endfor %}
+                        </tr>
+                        <tr class="table-active">
+                            <td class="ps-3 text-white fw-bold">ANNUAL OPEX ({{ operating_days_per_year }} Days)</td>
+                            <td><span class="badge bg-success text-dark text-xxs fw-bold">Annual</span></td>
+                            {% for item in comparison.tech_items %}
+                            <td class="text-end font-monospace text-sm text-success fw-bold">{{ item.annual_opex|inr }}</td>
+                            {% endfor %}
+                        </tr>
+
+                        <!-- Totals & Unit Treatment Costs -->
+                        <tr class="table-dark">
+                            <td colspan="{{ comparison.tech_items|length + 2 }}" class="ps-3 fw-bold text-warning text-xs text-uppercase bg-dark">
+                                <i class="bi bi-calculator me-2"></i>Lifecycle & Unit Treatment Costs
+                            </td>
+                        </tr>
+                        <tr class="fw-bold">
+                            <td class="ps-3 text-white">FIRST-YEAR TOTAL COST (CAPEX + OPEX)</td>
+                            <td><span class="badge bg-warning text-dark text-xxs">Year 1</span></td>
+                            {% for item in comparison.tech_items %}
+                            <td class="text-end font-monospace text-base text-warning fw-bold">{{ item.first_year_total_cost|inr }}</td>
+                            {% endfor %}
+                        </tr>
+                        <tr>
+                            <td class="ps-3">Unit Cost per kg Wet Sludge</td>
+                            <td><span class="badge bg-secondary text-xxs">Unit Metric</span></td>
+                            {% for item in comparison.tech_items %}
+                            <td class="text-end font-monospace text-xs">
+                                {% if item.cost_per_kg_wet_sludge %}
+                                ₹ {{ "{:,.4f}".format(item.cost_per_kg_wet_sludge) }} / kg
+                                {% else %}
+                                <span class="text-muted">--</span>
+                                {% endif %}
+                            </td>
+                            {% endfor %}
+                        </tr>
+                        <tr>
+                            <td class="ps-3">Unit Cost per kg Dry Solids</td>
+                            <td><span class="badge bg-secondary text-xxs">Unit Metric</span></td>
+                            {% for item in comparison.tech_items %}
+                            <td class="text-end font-monospace text-xs">
+                                {% if item.cost_per_kg_dry_solids %}
+                                ₹ {{ "{:,.4f}".format(item.cost_per_kg_dry_solids) }} / kg DS
+                                {% else %}
+                                <span class="text-muted">--</span>
+                                {% endif %}
+                            </td>
+                            {% endfor %}
+                        </tr>
+                        <tr>
+                            <td class="ps-3">Data Completeness Status</td>
+                            <td><span class="badge bg-secondary text-xxs">Validation</span></td>
+                            {% for item in comparison.tech_items %}
+                            <td class="text-end text-xs">
+                                {% if item.is_complete %}
+                                <span class="badge bg-success-subtle text-success text-xxs">Complete</span>
+                                {% else %}
+                                <span class="badge bg-warning-subtle text-warning text-xxs">
+                                    Missing: {{ item.missing_fields|join(', ') }}
+                                </span>
+                                {% endif %}
+                            </td>
+                            {% endfor %}
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Financial Scenario Sensitivity Analysis -->
+    <div class="card bg-darker border-secondary border-opacity-25 shadow mb-4">
+        <div class="card-header bg-dark border-secondary border-opacity-25 py-3 d-flex justify-content-between align-items-center">
+            <h5 class="mb-0 text-white fw-bold">
+                <i class="bi bi-sliders2 text-info me-2"></i>Financial Scenario Sensitivity Analysis
+            </h5>
+            <span class="text-xs text-muted">Optimistic vs Normal vs High-Cost Inflationary Stress Test</span>
+        </div>
+        <div class="card-body p-4">
+            <p class="text-xs text-muted mb-3">
+                Evaluates the financial exposure of treatment technologies under varying tariff rates, polymer price surges, and disposal tipping fee increases.
+            </p>
+
+            <div class="row g-4">
+                {% for sc_name, sc_data in scenarios.items() %}
+                <div class="col-lg-4">
+                    <div class="card bg-dark border border-secondary border-opacity-25 h-100 p-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6 class="mb-0 fw-bold {% if sc_name == 'Optimistic' %}text-success{% elif sc_name == 'Normal' %}text-info{% else %}text-danger{% endif %}">
+                                {{ sc_name }} Scenario
+                            </h6>
+                            <span class="badge bg-darker border border-secondary text-xxs text-muted">Model</span>
+                        </div>
+                        <p class="text-xxs text-muted mb-3">{{ sc_data.description }}</p>
+
+                        <div class="table-responsive">
+                            <table class="table table-sm table-dark mb-0 text-xs">
+                                <thead>
+                                    <tr class="text-muted text-xxs">
+                                        <th>Technology</th>
+                                        <th class="text-end">Annual OPEX</th>
+                                        <th class="text-end">Year 1 Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for r in sc_data.tech_results %}
+                                    <tr>
+                                        <td class="fw-bold text-white">{{ r.technology_name }}</td>
+                                        <td class="text-end font-monospace text-brand">{{ r.formatted_annual }}</td>
+                                        <td class="text-end font-monospace text-muted">{{ r.formatted_first_year }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Chart.js Scripts -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const techNames = [{% for item in comparison.tech_items %}"{{ item.technology_name }}",{% endfor %}];
+    const capexValues = [{% for item in comparison.tech_items %}{{ item.total_capex }},{% endfor %}];
+    const annualOpexValues = [{% for item in comparison.tech_items %}{{ item.annual_opex }},{% endfor %}];
+    const dailyOpexValues = [{% for item in comparison.tech_items %}{{ item.daily_opex }},{% endfor %}];
+
+    // OPEX Breakdown arrays
+    const powerCosts = [{% for item in comparison.tech_items %}{{ item.daily_electricity_cost }},{% endfor %}];
+    const chemCosts = [{% for item in comparison.tech_items %}{{ item.daily_chemical_cost }},{% endfor %}];
+    const labourCosts = [{% for item in comparison.tech_items %}{{ item.daily_labour_cost }},{% endfor %}];
+    const maintCosts = [{% for item in comparison.tech_items %}{{ item.daily_maintenance_cost }},{% endfor %}];
+    const transportCosts = [{% for item in comparison.tech_items %}{{ item.daily_transport_cost }},{% endfor %}];
+    const disposalCosts = [{% for item in comparison.tech_items %}{{ item.daily_disposal_cost }},{% endfor %}];
+
+    // Chart 1: First-Year Stacked Bar (CAPEX + Annual OPEX)
+    const ctxFirstYear = document.getElementById('chartFirstYearStacked').getContext('2d');
+    new Chart(ctxFirstYear, {
+        type: 'bar',
+        data: {
+            labels: techNames,
+            datasets: [
+                {
+                    label: 'One-Time CAPEX (₹)',
+                    data: capexValues,
+                    backgroundColor: 'rgba(56, 189, 248, 0.85)',
+                    borderColor: 'rgba(56, 189, 248, 1)',
+                    borderWidth: 1
+                },
+                {
+                    label: 'Annual OPEX (₹)',
+                    data: annualOpexValues,
+                    backgroundColor: 'rgba(16, 185, 129, 0.85)',
+                    borderColor: 'rgba(16, 185, 129, 1)',
+                    borderWidth: 1
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                x: { stacked: true, ticks: { color: '#94a3b8', font: { size: 10 } } },
+                y: {
+                    stacked: true,
+                    ticks: {
+                        color: '#94a3b8',
+                        callback: val => '₹ ' + (val >= 100000 ? (val / 100000).toFixed(1) + 'L' : val)
+                    }
+                }
+            },
+            plugins: {
+                legend: { labels: { color: '#e2e8f0', font: { size: 11 } } }
+            }
+        }
+    });
+
+    // Chart 2: Daily OPEX Comparison Bar Chart
+    const ctxDaily = document.getElementById('chartDailyOpex').getContext('2d');
+    new Chart(ctxDaily, {
+        type: 'bar',
+        data: {
+            labels: techNames,
+            datasets: [{
+                label: 'Daily OPEX (₹/day)',
+                data: dailyOpexValues,
+                backgroundColor: 'rgba(234, 179, 8, 0.85)',
+                borderColor: 'rgba(234, 179, 8, 1)',
+                borderWidth: 1,
+                borderRadius: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                x: { ticks: { color: '#94a3b8', font: { size: 10 } } },
+                y: {
+                    ticks: {
+                        color: '#94a3b8',
+                        callback: val => '₹ ' + val.toLocaleString('en-IN')
+                    }
+                }
+            },
+            plugins: {
+                legend: { labels: { color: '#e2e8f0' } }
+            }
+        }
+    });
+
+    // Chart 3: OPEX Stacked Category Breakdown
+    const ctxBreakdown = document.getElementById('chartOpexBreakdown').getContext('2d');
+    new Chart(ctxBreakdown, {
+        type: 'bar',
+        data: {
+            labels: techNames,
+            datasets: [
+                { label: 'Electricity', data: powerCosts, backgroundColor: '#f59e0b' },
+                { label: 'Chemicals / Polymer', data: chemCosts, backgroundColor: '#06b6d4' },
+                { label: 'Labour', data: labourCosts, backgroundColor: '#8b5cf6' },
+                { label: 'Maintenance', data: maintCosts, backgroundColor: '#64748b' },
+                { label: 'Transport', data: transportCosts, backgroundColor: '#ec4899' },
+                { label: 'Disposal Tipping', data: disposalCosts, backgroundColor: '#ef4444' }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                x: { stacked: true, ticks: { color: '#94a3b8', font: { size: 10 } } },
+                y: {
+                    stacked: true,
+                    ticks: {
+                        color: '#94a3b8',
+                        callback: val => '₹ ' + val.toLocaleString('en-IN')
+                    }
+                }
+            },
+            plugins: {
+                legend: { position: 'bottom', labels: { color: '#e2e8f0', font: { size: 10 }, boxWidth: 12 } }
+            }
+        }
+    });
+});
+</script>
+{% endblock %}

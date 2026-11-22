@@ -1,0 +1,570 @@
+{% extends "base.html" %}
+
+{% block title %}Treatment Technology Recommendation Engine | SLUDGEWISE AI{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+    <div class="col-12 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+        <div>
+            <h4 class="fw-bold text-dark mb-1 d-flex align-items-center gap-2">
+                <i class="bi bi-cpu-fill text-brand"></i>
+                <span>Hybrid Sludge Treatment Recommendation Engine</span>
+            </h4>
+            <p class="text-muted text-sm mb-0">
+                Multi-criteria engineering evaluation & explainable ranking for thickening, dewatering, and drying technologies.
+            </p>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 text-xs">
+                <i class="bi bi-diagram-3 me-1"></i>Engineering Rules + Multi-Criteria Scoring (ML-Ready)
+            </span>
+        </div>
+    </div>
+</div>
+
+<!-- Evaluation Results Section (Appears when recommendation is generated) -->
+{% if evaluation_result and mass_balance %}
+<div class="row g-3 mb-4">
+    <!-- Top Recommendation Banner Card -->
+    <div class="col-12">
+        <div class="card border-0 shadow-lg rounded-4 overflow-hidden bg-gradient" style="background: linear-gradient(135deg, #064e3b 0%, #042f2e 100%);">
+            <div class="card-body p-4 text-white">
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                    <div>
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <span class="badge bg-warning text-dark fw-bold text-xs text-uppercase px-2 py-1">
+                                <i class="bi bi-star-fill me-1"></i>Rank #1 Recommended Technology
+                            </span>
+                            <span class="badge bg-white bg-opacity-20 text-white text-xs">
+                                Category: {{ evaluation_result.top_category }}
+                            </span>
+                        </div>
+                        <h2 class="fw-bold text-white mb-2 tracking-wide display-6">
+                            {{ evaluation_result.top_technology }}
+                        </h2>
+                        <p class="text-white-50 text-sm mb-0" style="max-width: 750px;">
+                            {{ evaluation_result.summary }}
+                        </p>
+                    </div>
+
+                    <!-- Large Score Circle Badge -->
+                    <div class="text-center p-3 rounded-4 bg-white bg-opacity-10 border border-white border-opacity-20 shadow-sm" style="min-width: 170px;">
+                        <div class="text-xxs text-uppercase text-white-50 fw-bold tracking-wider">Suitability Score</div>
+                        <div class="display-5 fw-bold text-brand font-mono my-1">
+                            {{ evaluation_result.top_score }}<span class="fs-4 text-white-50">/100</span>
+                        </div>
+                        <span class="badge bg-success text-white text-xxs px-2 py-1">
+                            <i class="bi bi-check-circle-fill me-1"></i>Optimal Fit
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Verified Engineering Mass Balance Card -->
+    <div class="col-12">
+        <div class="card border-0 shadow-sm rounded-3">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="fw-bold mb-0 text-dark">
+                        <i class="bi bi-calculator text-primary me-2"></i>Verified Engineering Solids & Water Mass Balance
+                    </h6>
+                    <span class="text-xs text-muted">Theoretical thermodynamic and mechanical reduction to target {{ mass_balance.desired_solids_pct }}% DS</span>
+                </div>
+                <span class="badge bg-success-subtle text-success border border-success-subtle text-xs">
+                    {{ mass_balance.volume_reduction_pct }}% Volume Reduction
+                </span>
+            </div>
+            <div class="card-body p-4">
+                <div class="row g-3 text-center">
+                    <div class="col-6 col-md-2">
+                        <div class="p-3 rounded bg-light border">
+                            <div class="text-xxs text-muted text-uppercase fw-bold">Initial Wet Sludge</div>
+                            <div class="fs-4 fw-bold text-dark font-mono mt-1">{{ mass_balance.wet_sludge_kg }}</div>
+                            <div class="text-xxs text-muted">kg/day ({{ mass_balance.current_moisture_pct }}% H₂O)</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <div class="p-3 rounded bg-light border">
+                            <div class="text-xxs text-muted text-uppercase fw-bold">Dry Solids (DS)</div>
+                            <div class="fs-4 fw-bold text-success font-mono mt-1">{{ mass_balance.dry_solids_kg }}</div>
+                            <div class="text-xxs text-muted">kg pure solids</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <div class="p-3 rounded bg-light border">
+                            <div class="text-xxs text-muted text-uppercase fw-bold">Initial Water Mass</div>
+                            <div class="fs-4 fw-bold text-info font-mono mt-1">{{ mass_balance.initial_water_kg }}</div>
+                            <div class="text-xxs text-muted">kg bound & free H₂O</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <div class="p-3 rounded bg-light border border-warning">
+                            <div class="text-xxs text-warning-emphasis text-uppercase fw-bold">Final Sludge Mass</div>
+                            <div class="fs-4 fw-bold text-warning font-mono mt-1">{{ mass_balance.final_sludge_kg }}</div>
+                            <div class="text-xxs text-muted">kg at {{ mass_balance.desired_solids_pct }}% DS</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <div class="p-3 rounded bg-light border border-success">
+                            <div class="text-xxs text-success-emphasis text-uppercase fw-bold">Water Removed</div>
+                            <div class="fs-4 fw-bold text-primary font-mono mt-1">{{ mass_balance.water_removed_kg }}</div>
+                            <div class="text-xxs text-muted">kg liquid/vapor extracted</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <div class="p-3 rounded bg-primary-subtle text-primary border border-primary-subtle">
+                            <div class="text-xxs text-primary text-uppercase fw-bold">Hauling Payload Cut</div>
+                            <div class="fs-4 fw-bold font-mono mt-1">-{{ mass_balance.volume_reduction_pct }}%</div>
+                            <div class="text-xxs text-muted">Disposal cost savings</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Ranked Alternatives Side-by-Side Comparison -->
+    <div class="col-12">
+        <div class="card border-0 shadow-sm rounded-3">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="fw-bold mb-0 text-dark">
+                        <i class="bi bi-bar-chart-steps text-primary me-2"></i>Full Technology Ranking & Multi-Criteria Decision Breakdown
+                    </h6>
+                    <span class="text-xs text-muted">Side-by-side suitability scores (0-100), operating windows, and constraints</span>
+                </div>
+                <span class="text-xxs text-muted font-mono">7 Technologies Evaluated</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 text-sm">
+                        <thead class="table-light text-xs text-uppercase text-muted">
+                            <tr>
+                                <th class="ps-3">Rank</th>
+                                <th>Technology Name</th>
+                                <th>Category</th>
+                                <th>Suitability Score</th>
+                                <th>Cake Dryness Range</th>
+                                <th>Footprint</th>
+                                <th>Power Demand</th>
+                                <th>Odor Containment</th>
+                                <th>Feasibility</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for tech in evaluation_result.ranked_technologies %}
+                            <tr class="{% if tech.is_recommended %}table-success bg-opacity-25{% endif %}">
+                                <td class="ps-3 font-mono fw-bold">
+                                    {% if tech.rank == 1 %}
+                                        <span class="badge bg-warning text-dark"><i class="bi bi-trophy-fill me-1"></i>#1</span>
+                                    {% else %}
+                                        <span class="badge bg-light text-secondary border">#{{ tech.rank }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="fw-bold text-dark">{{ tech.name }}</div>
+                                    {% if tech.is_recommended %}
+                                        <span class="badge bg-success-subtle text-success text-xxs">Top Recommended Choice</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge bg-light text-dark border text-xxs">{{ tech.category }}</span>
+                                </td>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="progress flex-grow-1" style="height: 6px; width: 80px;">
+                                            <div class="progress-bar {% if tech.score >= 75 %}bg-success{% elif tech.score >= 50 %}bg-warning{% else %}bg-danger{% endif %}" role="progressbar" style="width: {{ tech.score }}%;"></div>
+                                        </div>
+                                        <span class="font-mono fw-bold text-xs {% if tech.score >= 75 %}text-success{% elif tech.score >= 50 %}text-warning{% else %}text-danger{% endif %}">
+                                            {{ tech.score }}
+                                        </span>
+                                    </div>
+                                </td>
+                                <td class="font-mono text-xs">{{ tech.output_range }}</td>
+                                <td class="text-xs">{{ tech.land_footprint }}</td>
+                                <td class="text-xs">{{ tech.power_demand }}</td>
+                                <td class="text-xs">{{ tech.odor_containment }}</td>
+                                <td>
+                                    {% if tech.feasibility_status == 'Feasible' %}
+                                        <span class="badge bg-success-subtle text-success text-xxs">Feasible</span>
+                                    {% elif tech.feasibility_status == 'Conditionally Feasible' %}
+                                        <span class="badge bg-warning-subtle text-warning text-xxs">Conditional</span>
+                                    {% else %}
+                                        <span class="badge bg-danger-subtle text-danger text-xxs">Not Recommended</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detailed Explainable Engineering Diagnosis for Recommended Technology -->
+    {% set top_item = evaluation_result.ranked_technologies[0] %}
+    <div class="col-12">
+        <div class="card border-0 shadow-sm rounded-3">
+            <div class="card-header bg-white py-3 border-bottom">
+                <h6 class="fw-bold mb-0 text-dark">
+                    <i class="bi bi-info-circle text-primary me-2"></i>Explainable Decision Audit: Why {{ top_item.name }} Was Chosen
+                </h6>
+            </div>
+            <div class="card-body p-4">
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <h6 class="text-xs fw-bold text-success text-uppercase mb-2">
+                            <i class="bi bi-check-circle-fill me-1"></i>Key Positive Drivers & Scoring Rationale
+                        </h6>
+                        <ul class="list-group list-group-flush text-xs">
+                            {% for r in top_item.reasons %}
+                                <li class="list-group-item px-0 py-2 border-0 d-flex align-items-start gap-2">
+                                    <i class="bi bi-check2 text-success fs-6 mt-n1"></i>
+                                    <span>{{ r }}</span>
+                                </li>
+                            {% else %}
+                                <li class="list-group-item px-0 text-muted">Baseline operational compatibility.</li>
+                            {% endfor %}
+                        </ul>
+
+                        <h6 class="text-xs fw-bold text-primary text-uppercase mt-4 mb-2">
+                            <i class="bi bi-award me-1"></i>Key Technology Advantages
+                        </h6>
+                        <div class="text-xs text-dark" style="white-space: pre-line;">{{ top_item.advantages }}</div>
+                    </div>
+
+                    <div class="col-md-6">
+                        {% if top_item.limitations %}
+                        <h6 class="text-xs fw-bold text-warning-emphasis text-uppercase mb-2">
+                            <i class="bi bi-exclamation-triangle-fill text-warning me-1"></i>Limitations & Safety Precautions
+                        </h6>
+                        <ul class="list-group list-group-flush text-xs mb-3">
+                            {% for l in top_item.limitations %}
+                                <li class="list-group-item px-0 py-2 border-0 d-flex align-items-start gap-2">
+                                    <i class="bi bi-dash-circle text-warning fs-6 mt-n1"></i>
+                                    <span>{{ l }}</span>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                        {% endif %}
+
+                        <h6 class="text-xs fw-bold text-secondary text-uppercase mb-2">
+                            <i class="bi bi-gear-fill me-1"></i>Technical Requirements
+                        </h6>
+                        <div class="text-xs text-dark bg-light p-3 rounded border mb-3" style="white-space: pre-line;">
+                            {{ top_item.technical_requirements }}
+                        </div>
+
+                        <h6 class="text-xs fw-bold text-danger text-uppercase mb-2">
+                            <i class="bi bi-shield-shaded me-1"></i>Occupational Safety & Hazards
+                        </h6>
+                        <div class="text-xs text-dark bg-danger-subtle bg-opacity-25 p-3 rounded border border-danger border-opacity-25" style="white-space: pre-line;">
+                            {{ top_item.safety_considerations }}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ML Ready Notice -->
+                <div class="mt-4 pt-3 border-top text-muted text-xxs d-flex align-items-center gap-2">
+                    <i class="bi bi-robot text-primary"></i>
+                    <span><strong>ML-Ready Intelligence Architecture:</strong> This decision matrix uses stoichiometric solids mass balances, CPCB boundaries, and rule trees. Parameter vectors are serialized for future unsupervised Bayesian and neural net hyper-tuning without refactoring.</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Main Generator Form Card -->
+<div class="row g-3 mb-4">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm rounded-3">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="fw-bold mb-0 text-dark">
+                        <i class="bi bi-sliders text-primary me-2"></i>Configure Sludge Parameters & Operational Constraints
+                    </h6>
+                    <span class="text-xs text-muted">Select an existing batch to auto-fill or enter custom operating criteria</span>
+                </div>
+            </div>
+            <div class="card-body p-4 bg-white">
+                <form method="POST" action="{{ url_for('recommendations.generate') }}">
+                    
+                    <!-- Pre-fill from existing batch -->
+                    <div class="p-3 mb-4 rounded-3 bg-light border border-secondary border-opacity-25">
+                        <div class="row align-items-center g-2">
+                            <div class="col-md-4">
+                                <label class="form-label text-xs fw-bold text-dark text-uppercase mb-1">
+                                    <i class="bi bi-box-arrow-in-down-left text-primary me-1"></i>Auto-Fill From Existing Batch:
+                                </label>
+                                <span class="d-block text-xxs text-muted">Pulls real moisture, solids, and sludge type</span>
+                            </div>
+                            <div class="col-md-6">
+                                <select id="batchLoaderSelect" class="form-select form-select-sm">
+                                    <option value="">-- Choose Existing Sludge Batch --</option>
+                                    {% for b in batches %}
+                                        <option value="{{ b.id }}">
+                                            Batch {{ b.batch_code }} ({{ b.plant.name }} - {{ b.sludge_type }})
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <button type="button" id="loadBatchBtn" class="btn btn-sm btn-outline-primary w-100">
+                                    <i class="bi bi-lightning-charge me-1"></i>Load Batch
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Input Parameters Form Grid -->
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Industrial Facility *</label>
+                            <select name="plant_id" id="inputPlantId" class="form-select" required>
+                                {% for p in plants %}
+                                    <option value="{{ p.id }}" {% if default_plant and default_plant.id == p.id %}selected{% endif %}>
+                                        {{ p.name }} ({{ p.industry_type }})
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <input type="hidden" name="batch_id" id="hiddenBatchId" value="">
+
+                        <div class="col-md-4">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Sludge Stream Type *</label>
+                            <select name="sludge_type" id="inputSludgeType" class="form-select" required>
+                                <option value="Primary Chemical Sludge">Primary Chemical Sludge (Coagulant / PAC / FeCl3)</option>
+                                <option value="Secondary Biological Sludge">Secondary Biological Sludge (Activated / MBBR / WAS)</option>
+                                <option value="Combined/Tertiary Sludge" selected>Combined Chemical + Biological Sludge</option>
+                                <option value="DAF Float Sludge">DAF Float Sludge (Oil, Grease & Skimmings)</option>
+                                <option value="Anaerobic Digestate">Anaerobic Digestate / High Volatile Solids</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Daily Wet Sludge Mass *</label>
+                            <div class="input-group">
+                                <input type="number" step="10" min="10" name="daily_sludge_kg" id="inputDailySludge" class="form-control font-mono" value="{{ form_params.daily_sludge_kg if form_params else '8500' }}" required>
+                                <span class="input-group-text bg-light text-muted text-xs">kg/day</span>
+                            </div>
+                            <div class="form-text text-xxs">Raw wet sludge generated before dewatering.</div>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Current Moisture Content *</label>
+                            <div class="input-group">
+                                <input type="number" step="0.1" min="50" max="99.5" name="current_moisture_pct" id="inputMoisture" class="form-control font-mono" value="{{ form_params.current_moisture_pct if form_params else '96.5' }}" required>
+                                <span class="input-group-text bg-light text-muted text-xs">% H₂O</span>
+                            </div>
+                            <div class="form-text text-xxs">Total solids: <span id="computedCurrentSolids" class="fw-bold text-dark">3.5</span>% DS</div>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Target Desired Solids *</label>
+                            <div class="input-group">
+                                <input type="number" step="1" min="5" max="95" name="desired_solids_pct" id="inputDesiredSolids" class="form-control font-mono" value="{{ form_params.desired_solids_pct if form_params else '30' }}" required>
+                                <span class="input-group-text bg-light text-muted text-xs">% DS</span>
+                            </div>
+                            <div class="form-text text-xxs">Thickened (4-8%), Cake (25-35%), Dried (>75%)</div>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Available Land / Floor Area *</label>
+                            <select name="available_land" class="form-select" required>
+                                <option value="Very Limited (< 50 m²)">Very Limited (&lt; 50 m²) - Indoor Only</option>
+                                <option value="Moderate (50-200 m²)" selected>Moderate (50 - 200 m²)</option>
+                                <option value="Large (> 200 m²)">Large (&gt; 200 m²) - Space for Drying Beds</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Electricity & Power Supply *</label>
+                            <select name="electricity_availability" class="form-select" required>
+                                <option value="Limited / Low Power">Limited / Low Power Budget</option>
+                                <option value="Standard 3-Phase Grid" selected>Standard 3-Phase Industrial Grid</option>
+                                <option value="Surplus / Captive Power">Surplus / Captive Thermal & Power</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Budget Category *</label>
+                            <select name="budget_category" class="form-select" required>
+                                <option value="Low CapEx">Low CapEx (Minimize Equipment Purchase)</option>
+                                <option value="Balanced CapEx/OpEx" selected>Balanced CapEx / OpEx</option>
+                                <option value="High Automation CapEx">High Automation (Low Labor / Minimal OpEx)</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Operational Schedule *</label>
+                            <select name="operational_mode" class="form-select" required>
+                                <option value="Continuous 24/7 Automated" selected>Continuous 24/7 Automated Shift</option>
+                                <option value="Batch / Single Shift">Batch / 1-2 Shifts Daily (8-16 hrs)</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label text-xs fw-bold text-muted text-uppercase">Handling Difficulties / EHS Flag *</label>
+                            <select name="handling_difficulty" class="form-select" required>
+                                <option value="Standard" selected>Standard Industrial Sludge</option>
+                                <option value="Odor / H2S Sensitive">Odor / H₂S Sensitive (Vapor Containment Needed)</option>
+                                <option value="Sticky / Oily">Sticky / Oily / High Greases (Cloth Blinding Risk)</option>
+                                <option value="Abrasive / Mineral">Abrasive / High Silica Grit (Scroll Wear Risk)</option>
+                                <option value="Fine Colloidal / Slimes">Fine Colloidal / Difficult Settling</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-check mb-4">
+                        <input class="form-check-input" type="checkbox" name="save_record" value="yes" id="saveCheck" checked>
+                        <label class="form-check-label text-xs text-muted" for="saveCheck">
+                            Save this recommendation run to historical database registry
+                        </label>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="{{ url_for('recommendations.index') }}" class="btn btn-outline-secondary">Reset Form</a>
+                        <button type="submit" class="btn btn-brand fw-bold text-dark px-4 shadow-sm">
+                            <i class="bi bi-cpu me-1"></i>Run Recommendation Engine
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Historical Recommendations Table -->
+<div class="row g-3 mb-4">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm rounded-3">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="fw-bold mb-0 text-dark">
+                        <i class="bi bi-clock-history text-primary me-2"></i>Saved Recommendation History
+                    </h6>
+                    <span class="text-xs text-muted">Audit trail of past technology evaluations</span>
+                </div>
+                <span class="badge bg-light text-dark border">{{ history|length }} Archived Runs</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 text-sm">
+                        <thead class="table-light text-xs text-uppercase text-muted">
+                            <tr>
+                                <th class="ps-3">Run Date</th>
+                                <th>Facility</th>
+                                <th>Sludge Type</th>
+                                <th>Daily Mass</th>
+                                <th>Moisture &rarr; Target DS</th>
+                                <th>Top Recommended Technology</th>
+                                <th>Suitability</th>
+                                <th>Water Removed</th>
+                                <th class="text-end pe-3">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for rec in history %}
+                            <tr>
+                                <td class="ps-3 font-mono text-xs">
+                                    {{ rec.created_at.strftime('%d-%b-%Y %H:%M') }}
+                                </td>
+                                <td>
+                                    <div class="fw-semibold text-dark">{{ rec.plant.name }}</div>
+                                </td>
+                                <td>
+                                    <span class="badge bg-light text-dark border text-xxs">{{ rec.sludge_type }}</span>
+                                </td>
+                                <td class="font-mono text-xs">{{ rec.daily_sludge_kg }} kg/d</td>
+                                <td class="font-mono text-xs">
+                                    {{ rec.current_moisture_pct }}% &rarr; <span class="fw-bold text-success">{{ rec.desired_solids_pct }}% DS</span>
+                                </td>
+                                <td>
+                                    <strong class="text-dark">{{ rec.top_technology_name }}</strong>
+                                </td>
+                                <td>
+                                    <span class="badge {% if rec.top_suitability_score >= 75 %}bg-success-subtle text-success{% else %}bg-warning-subtle text-warning{% endif %} font-mono">
+                                        {{ rec.top_suitability_score }}%
+                                    </span>
+                                </td>
+                                <td class="font-mono text-xs text-primary">
+                                    {{ rec.water_removed_kg }} kg/d (-{{ rec.volume_reduction_pct }}%)
+                                </td>
+                                <td class="text-end pe-3">
+                                    <div class="d-flex justify-content-end gap-1">
+                                        <a href="{{ url_for('recommendations.detail', id=rec.id) }}" class="btn btn-xs btn-outline-primary" title="View Full Report">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        <form method="POST" action="{{ url_for('recommendations.delete', id=rec.id) }}" onsubmit="return confirm('Delete this saved recommendation run?');">
+                                            <button type="submit" class="btn btn-xs btn-outline-danger" title="Delete">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="9" class="text-center py-4 text-muted">
+                                    No saved recommendation records yet. Configure parameters above to run and save your first evaluation.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const moistureInput = document.getElementById('inputMoisture');
+    const solidsSpan = document.getElementById('computedCurrentSolids');
+    const batchSelect = document.getElementById('batchLoaderSelect');
+    const loadBtn = document.getElementById('loadBatchBtn');
+
+    function updateSolids() {
+        const m = parseFloat(moistureInput.value) || 0;
+        const s = Math.max(0.1, 100.0 - m);
+        solidsSpan.textContent = s.toFixed(1);
+    }
+    moistureInput.addEventListener('input', updateSolids);
+    updateSolids();
+
+    // Auto-fill from selected batch
+    loadBtn.addEventListener('click', function() {
+        const batchId = batchSelect.value;
+        if (!batchId) {
+            alert('Please choose an existing sludge batch first.');
+            return;
+        }
+
+        fetch(`/recommendations/api/batch-data/${batchId}`)
+            .then(res => res.json())
+            .then(data => {
+                if (data.error) {
+                    alert(data.error);
+                    return;
+                }
+                document.getElementById('inputPlantId').value = data.plant_id;
+                document.getElementById('hiddenBatchId').value = batchId;
+                document.getElementById('inputSludgeType').value = data.sludge_type;
+                document.getElementById('inputMoisture').value = data.current_moisture_pct;
+                document.getElementById('inputDailySludge').value = data.daily_sludge_kg;
+                updateSolids();
+                alert(`Loaded Batch #${data.batch_code} parameters (${data.sludge_type}, ${data.daily_sludge_kg} kg/day) successfully!`);
+            })
+            .catch(err => {
+                console.error(err);
+                alert('Error fetching batch data.');
+            });
+    });
+});
+</script>
+{% endblock %}

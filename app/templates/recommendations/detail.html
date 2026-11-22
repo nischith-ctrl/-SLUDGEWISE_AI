@@ -1,0 +1,289 @@
+{% extends "base.html" %}
+
+{% block title %}Recommendation Audit #{{ record.id }} | SLUDGEWISE AI{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+    <div class="col-12 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+        <div>
+            <a href="{{ url_for('recommendations.index') }}" class="btn btn-sm btn-outline-secondary mb-2">
+                <i class="bi bi-arrow-left me-1"></i>Back to Recommendation Console
+            </a>
+            <h4 class="fw-bold text-dark mb-1 d-flex align-items-center gap-2">
+                <span>Treatment Technology Decision Audit #{{ record.id }}</span>
+                <span class="badge bg-success-subtle text-success border border-success-subtle fs-xs fw-normal">
+                    {{ record.top_technology_name }}
+                </span>
+            </h4>
+            <p class="text-muted text-sm mb-0">
+                Facility: <strong>{{ record.plant.name }}</strong> | Evaluated on {{ record.created_at.strftime('%d-%b-%Y %H:%M UTC') }}
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            <button onclick="window.print()" class="btn btn-sm btn-outline-secondary shadow-sm">
+                <i class="bi bi-printer me-1"></i>Print Audit Report
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Top Recommendation Hero -->
+<div class="row g-3 mb-4">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-industrial-dark text-white p-4">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                <div>
+                    <span class="badge bg-warning text-dark fw-bold text-xs text-uppercase px-2 py-1 mb-2">
+                        <i class="bi bi-trophy-fill me-1"></i>Rank #1 Selected Equipment
+                    </span>
+                    <h2 class="fw-bold text-white mb-2 tracking-wide">{{ record.top_technology_name }}</h2>
+                    <p class="text-white-50 text-sm mb-0" style="max-width: 800px;">
+                        {{ record.summary_notes }}
+                    </p>
+                </div>
+                <div class="text-center p-3 rounded-4 bg-white bg-opacity-10 border border-white border-opacity-20" style="min-width: 160px;">
+                    <div class="text-xxs text-white-50 text-uppercase fw-bold">Suitability Score</div>
+                    <div class="display-6 fw-bold text-brand font-mono my-1">
+                        {{ record.top_suitability_score }}%
+                    </div>
+                    <span class="badge bg-success text-white text-xxs">Optimal Match</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Input Parameters & Operating Constraints -->
+<div class="card border-0 shadow-sm rounded-3 mb-4">
+    <div class="card-header bg-white py-3 border-bottom">
+        <h6 class="fw-bold mb-0 text-dark">
+            <i class="bi bi-sliders text-primary me-2"></i>Evaluated Operating Criteria & Site Constraints
+        </h6>
+    </div>
+    <div class="card-body p-3">
+        <div class="row g-2 text-xs">
+            <div class="col-6 col-md-3">
+                <span class="text-muted d-block">Sludge Stream:</span>
+                <strong>{{ record.sludge_type }}</strong>
+            </div>
+            <div class="col-6 col-md-3">
+                <span class="text-muted d-block">Feed Moisture &rarr; Solids:</span>
+                <span class="font-mono"><strong>{{ record.current_moisture_pct }}%</strong> H₂O ({{ record.current_solids_pct }}% DS)</span>
+            </div>
+            <div class="col-6 col-md-3">
+                <span class="text-muted d-block">Daily Generation Mass:</span>
+                <span class="font-mono"><strong>{{ record.daily_sludge_kg }}</strong> kg/day</span>
+            </div>
+            <div class="col-6 col-md-3">
+                <span class="text-muted d-block">Target Final Dryness:</span>
+                <span class="font-mono text-success"><strong>{{ record.desired_solids_pct }}%</strong> Total Solids</span>
+            </div>
+            <div class="col-6 col-md-3 mt-3">
+                <span class="text-muted d-block">Available Land Footprint:</span>
+                <span>{{ record.available_land }}</span>
+            </div>
+            <div class="col-6 col-md-3 mt-3">
+                <span class="text-muted d-block">Electricity Budget:</span>
+                <span>{{ record.electricity_availability }}</span>
+            </div>
+            <div class="col-6 col-md-3 mt-3">
+                <span class="text-muted d-block">CapEx / OpEx Strategy:</span>
+                <span>{{ record.budget_category }}</span>
+            </div>
+            <div class="col-6 col-md-3 mt-3">
+                <span class="text-muted d-block">Handling Difficulty / EHS:</span>
+                <span class="badge bg-light text-dark border">{{ record.handling_difficulty }}</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Mass Balance Breakdown -->
+<div class="card border-0 shadow-sm rounded-3 mb-4">
+    <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+        <div>
+            <h6 class="fw-bold mb-0 text-dark">
+                <i class="bi bi-calculator text-primary me-2"></i>Theoretical Solids Mass Balance & Volume Reduction
+            </h6>
+            <span class="text-xs text-muted">Engineering reduction based on thermodynamic conservation of dry solids</span>
+        </div>
+        <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-mono text-xs">
+            -{{ record.volume_reduction_pct }}% Volume Cut
+        </span>
+    </div>
+    <div class="card-body p-4 text-center">
+        <div class="row g-3">
+            <div class="col-4 col-md-2">
+                <div class="p-2 rounded bg-light border">
+                    <div class="text-xxs text-muted text-uppercase fw-bold">Wet Inflow</div>
+                    <div class="fs-5 fw-bold text-dark font-mono mt-1">{{ record.daily_sludge_kg }}</div>
+                    <div class="text-xxs text-muted">kg/day</div>
+                </div>
+            </div>
+            <div class="col-4 col-md-2">
+                <div class="p-2 rounded bg-light border">
+                    <div class="text-xxs text-muted text-uppercase fw-bold">Dry Solids (DS)</div>
+                    <div class="fs-5 fw-bold text-success font-mono mt-1">{{ record.dry_solids_kg }}</div>
+                    <div class="text-xxs text-muted">kg pure solids</div>
+                </div>
+            </div>
+            <div class="col-4 col-md-2">
+                <div class="p-2 rounded bg-light border">
+                    <div class="text-xxs text-muted text-uppercase fw-bold">Initial Water</div>
+                    <div class="fs-5 fw-bold text-info font-mono mt-1">{{ record.initial_water_kg }}</div>
+                    <div class="text-xxs text-muted">kg H₂O</div>
+                </div>
+            </div>
+            <div class="col-4 col-md-2">
+                <div class="p-2 rounded bg-light border border-warning">
+                    <div class="text-xxs text-warning-emphasis text-uppercase fw-bold">Final Sludge Mass</div>
+                    <div class="fs-5 fw-bold text-warning font-mono mt-1">{{ record.final_sludge_kg }}</div>
+                    <div class="text-xxs text-muted">kg at {{ record.desired_solids_pct }}% DS</div>
+                </div>
+            </div>
+            <div class="col-4 col-md-2">
+                <div class="p-2 rounded bg-light border border-success">
+                    <div class="text-xxs text-success-emphasis text-uppercase fw-bold">Water Extracted</div>
+                    <div class="fs-5 fw-bold text-primary font-mono mt-1">{{ record.water_removed_kg }}</div>
+                    <div class="text-xxs text-muted">kg extracted</div>
+                </div>
+            </div>
+            <div class="col-4 col-md-2">
+                <div class="p-2 rounded bg-primary-subtle text-primary border border-primary-subtle">
+                    <div class="text-xxs text-primary text-uppercase fw-bold">Hauling Cut</div>
+                    <div class="fs-5 fw-bold font-mono mt-1">-{{ record.volume_reduction_pct }}%</div>
+                    <div class="text-xxs text-muted">Volume reduction</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 10-Criteria Side-by-Side Scoring Breakdown -->
+<div class="card border-0 shadow-sm rounded-3 mb-4">
+    <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+        <div>
+            <h6 class="fw-bold mb-0 text-dark">
+                <i class="bi bi-grid-3x3-gap-fill text-primary me-2"></i>10 Decision Criteria Weighted Scoring Breakdown
+            </h6>
+            <span class="text-xs text-muted">Transparent multi-criteria matrix comparing all 7 systems (Scores 0 - 100)</span>
+        </div>
+        <span class="badge bg-light text-dark border">Weighted Composite Model</span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 text-xs text-center">
+                <thead class="table-light text-uppercase text-muted">
+                    <tr>
+                        <th class="ps-3 text-start">Technology</th>
+                        <th>Feasibility<br><span class="text-xxs text-primary font-mono">({{ weights.get('technical_feasibility', 15) }}%)</span></th>
+                        <th>Sludge Fit<br><span class="text-xxs text-primary font-mono">({{ weights.get('sludge_characteristics', 15) }}%)</span></th>
+                        <th>Moisture Cut<br><span class="text-xxs text-primary font-mono">({{ weights.get('moisture_reduction', 15) }}%)</span></th>
+                        <th>CapEx<br><span class="text-xxs text-primary font-mono">({{ weights.get('capex', 10) }}%)</span></th>
+                        <th>OpEx<br><span class="text-xxs text-primary font-mono">({{ weights.get('opex', 10) }}%)</span></th>
+                        <th>Energy<br><span class="text-xxs text-primary font-mono">({{ weights.get('energy_consumption', 10) }}%)</span></th>
+                        <th>Footprint<br><span class="text-xxs text-primary font-mono">({{ weights.get('space_requirements', 10) }}%)</span></th>
+                        <th>Simplicity<br><span class="text-xxs text-primary font-mono">({{ weights.get('operational_complexity', 5) }}%)</span></th>
+                        <th>Environment<br><span class="text-xxs text-primary font-mono">({{ weights.get('environmental_impact', 5) }}%)</span></th>
+                        <th>Regulatory<br><span class="text-xxs text-primary font-mono">({{ weights.get('regulatory_suitability', 5) }}%)</span></th>
+                        <th class="pe-3 fw-bold text-dark">Overall Weighted</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in scores_data %}
+                    {% set sc = item.score_obj %}
+                    {% set cs = item.criterion_scores %}
+                    <tr class="{% if sc.is_recommended %}table-success bg-opacity-25{% endif %}">
+                        <td class="ps-3 text-start fw-bold">
+                            {{ sc.technology_name }}
+                            {% if sc.is_recommended %}
+                                <span class="badge bg-warning text-dark text-xxs ms-1">#1 Top Choice</span>
+                            {% endif %}
+                        </td>
+                        <td class="font-mono">{{ cs.get('technical_feasibility', '-') }}</td>
+                        <td class="font-mono">{{ cs.get('sludge_characteristics', '-') }}</td>
+                        <td class="font-mono">{{ cs.get('moisture_reduction', '-') }}</td>
+                        <td class="font-mono">{{ cs.get('capex', '-') }}</td>
+                        <td class="font-mono">{{ cs.get('opex', '-') }}</td>
+                        <td class="font-mono">{{ cs.get('energy_consumption', '-') }}</td>
+                        <td class="font-mono">{{ cs.get('space_requirements', '-') }}</td>
+                        <td class="font-mono">{{ cs.get('operational_complexity', '-') }}</td>
+                        <td class="font-mono">{{ cs.get('environmental_impact', '-') }}</td>
+                        <td class="font-mono">{{ cs.get('regulatory_suitability', '-') }}</td>
+                        <td class="pe-3 font-mono fw-bold fs-xs {% if sc.suitability_score >= 75 %}text-success{% elif sc.suitability_score >= 50 %}text-warning{% else %}text-danger{% endif %}">
+                            {{ sc.suitability_score }}%
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Full Ranked Technology Comparison Matrix -->
+<div class="card border-0 shadow-sm rounded-3 mb-4">
+    <div class="card-header bg-white py-3 border-bottom">
+        <h6 class="fw-bold mb-0 text-dark">
+            <i class="bi bi-bar-chart-steps text-primary me-2"></i>Evaluated Alternatives & Score Breakdown
+        </h6>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 text-sm">
+                <thead class="table-light text-xs text-uppercase text-muted">
+                    <tr>
+                        <th class="ps-3">Rank</th>
+                        <th>Technology</th>
+                        <th>Suitability Score</th>
+                        <th>Feasibility Status</th>
+                        <th>Scoring Rationale & Explainable Reasons</th>
+                        <th>Limitations / Constraints</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for sc in record.scores %}
+                    <tr class="{% if sc.is_recommended %}table-success bg-opacity-25{% endif %}">
+                        <td class="ps-3 font-mono fw-bold">
+                            {% if sc.rank == 1 %}
+                                <span class="badge bg-warning text-dark"><i class="bi bi-trophy-fill me-1"></i>#1</span>
+                            {% else %}
+                                <span class="badge bg-light text-secondary border">#{{ sc.rank }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <strong class="text-dark">{{ sc.technology_name }}</strong>
+                            {% if sc.is_recommended %}
+                                <span class="badge bg-success-subtle text-success text-xxs d-block mt-1">Recommended</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="font-mono fw-bold text-xs {% if sc.suitability_score >= 75 %}text-success{% elif sc.suitability_score >= 50 %}text-warning{% else %}text-danger{% endif %}">
+                                    {{ sc.suitability_score }}%
+                                </span>
+                            </div>
+                        </td>
+                        <td>
+                            {% if sc.feasibility_status == 'Feasible' %}
+                                <span class="badge bg-success-subtle text-success text-xxs">Feasible</span>
+                            {% elif sc.feasibility_status == 'Conditionally Feasible' %}
+                                <span class="badge bg-warning-subtle text-warning text-xxs">Conditional</span>
+                            {% else %}
+                                <span class="badge bg-danger-subtle text-danger text-xxs">Not Recommended</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-xs text-dark" style="max-width: 320px;">
+                            {{ sc.reasons or 'Baseline operating compatibility.' }}
+                        </td>
+                        <td class="text-xs text-muted" style="max-width: 280px;">
+                            {{ sc.limitations or 'None flagged.' }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,120 @@
+{% extends 'base.html' %}
+
+{% block title %}System &amp; Plant Settings | SLUDGEWISE AI{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+    <!-- Breadcrumb & Header -->
+    <div class="row align-items-center mb-4">
+        <div class="col-lg-8">
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <a href="{{ url_for('dashboard.index') }}" class="text-muted text-xs text-decoration-none">
+                    <i class="bi bi-arrow-left me-1"></i>Dashboard
+                </a>
+                <span class="text-muted text-xs">/</span>
+                <span class="text-brand text-xs fw-bold">Settings</span>
+            </div>
+            <h3 class="fw-bold mb-1 text-white">System Settings &amp; Statutory Parameters</h3>
+            <p class="text-muted mb-0 small">
+                Configure plant operating thresholds, legal holding limits, SPCB consent numbers, and demo environments.
+            </p>
+        </div>
+        <div class="col-lg-4 text-end">
+            <a href="{{ url_for('settings.user_list') }}" class="btn btn-outline-brand btn-sm">
+                <i class="bi bi-people me-1"></i>Manage Users
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Configuration Form -->
+        <div class="col-lg-8">
+            <div class="card bg-darker border-secondary border-opacity-25 shadow">
+                <div class="card-header bg-dark border-secondary border-opacity-25 py-3">
+                    <h6 class="text-brand text-xs fw-bold mb-0">
+                        <i class="bi bi-sliders me-1"></i>Configurable Environmental &amp; Storage Thresholds
+                    </h6>
+                </div>
+                <div class="card-body p-4">
+                    <form method="POST" action="{{ url_for('settings.index') }}" class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label text-xs text-muted fw-bold">Max Sludge Yard Holding Time (Days) *</label>
+                            <input type="number" name="MAX_STORAGE_DAYS_LIMIT" class="form-control form-control-sm bg-dark text-white border-secondary font-monospace" value="{{ settings.get('MAX_STORAGE_DAYS_LIMIT', '90') }}" required>
+                            <div class="form-text text-xxs text-muted">Statutory default is 90 days pursuant to HOWM Rule 8; configurable based on local consent.</div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label text-xs text-muted fw-bold">Storage Capacity Warning Threshold (%) *</label>
+                            <input type="number" min="50" max="99" name="STORAGE_CAPACITY_WARNING_PCT" class="form-control form-control-sm bg-dark text-white border-secondary font-monospace" value="{{ settings.get('STORAGE_CAPACITY_WARNING_PCT', '85') }}" required>
+                            <div class="form-text text-xxs text-muted">Triggers capacity warning alert on dashboard when bay utilization reaches this level.</div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label text-xs text-muted fw-bold">KSPCB / SPCB Consent to Operate (CTO) Reference</label>
+                            <input type="text" name="KSPCB_CONSENT_REF" class="form-control form-control-sm bg-dark text-white border-secondary font-monospace" value="{{ settings.get('KSPCB_CONSENT_REF', 'KSPCB/HAZ-WASTE/AUTH/2024/6689') }}">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label text-xs text-muted fw-bold">CPCB Zonal Directorate Jurisdiction</label>
+                            <input type="text" name="CPCB_ZONE_OFFICE" class="form-control form-control-sm bg-dark text-white border-secondary" value="{{ settings.get('CPCB_ZONE_OFFICE', 'CPCB Regional Directorate (South), Bengaluru') }}">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label text-xs text-muted fw-bold">Default Industrial Electricity Tariff (₹ / kWh)</label>
+                            <input type="number" step="0.1" name="DEFAULT_ELECTRICITY_TARIFF" class="form-control form-control-sm bg-dark text-white border-secondary font-monospace" value="{{ settings.get('DEFAULT_ELECTRICITY_TARIFF', '8.5') }}">
+                        </div>
+
+                        <div class="col-12 text-end pt-3 border-top border-secondary border-opacity-25">
+                            <button type="submit" class="btn btn-brand btn-sm text-dark fw-bold">
+                                <i class="bi bi-save me-1"></i>Save Configuration
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Demonstration Dataset Control -->
+        <div class="col-lg-4">
+            <div class="card bg-darker border-secondary border-opacity-25 shadow p-3 mb-4">
+                <h6 class="text-white fw-bold fs-6 mb-2">
+                    <i class="bi bi-database-check text-brand me-1"></i>Demonstration Data Management
+                </h6>
+                <p class="text-xxs text-muted mb-3">
+                    SLUDGEWISE AI includes simulated operational demo data for platform verification and training.
+                    You can reset demo batches without deleting genuine production user accounts.
+                </p>
+                <form method="POST" action="{{ url_for('settings.reset_demo_data') }}" onsubmit="return confirm('Reload simulated industrial demonstration records? Genuine user accounts will be preserved.');">
+                    <button type="submit" class="btn btn-outline-warning text-dark btn-sm w-100 fw-bold">
+                        <i class="bi bi-arrow-repeat me-1"></i>Reload Simulated Demo Dataset
+                    </button>
+                </form>
+            </div>
+
+            <div class="card bg-darker border-secondary border-opacity-25 shadow p-3">
+                <h6 class="text-white fw-bold fs-6 mb-2">
+                    <i class="bi bi-shield-lock text-info me-1"></i>Role Permissions Matrix
+                </h6>
+                <div class="text-xxs text-muted">
+                    <div class="d-flex justify-content-between py-1 border-bottom border-secondary border-opacity-25">
+                        <span class="text-white fw-bold">Admin:</span>
+                        <span>Full configuration, user management, and exports</span>
+                    </div>
+                    <div class="d-flex justify-content-between py-1 border-bottom border-secondary border-opacity-25">
+                        <span class="text-white fw-bold">Plant Engineer:</span>
+                        <span>Generation logging, equipment simulation, cost models</span>
+                    </div>
+                    <div class="d-flex justify-content-between py-1 border-bottom border-secondary border-opacity-25">
+                        <span class="text-white fw-bold">EHS Officer:</span>
+                        <span>Compliance verification, inspections, Form 10 audits</span>
+                    </div>
+                    <div class="d-flex justify-content-between py-1">
+                        <span class="text-white fw-bold">Operator:</span>
+                        <span>Daily logs, bay allocations, inward/outward records</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+
+{% block title %}Configure Statutory Rule | SLUDGEWISE AI{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+    <div class="row align-items-center mb-4">
+        <div class="col-lg-8">
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <a href="{{ url_for('compliance.framework_list') }}" class="text-muted text-xs text-decoration-none">
+                    <i class="bi bi-arrow-left me-1"></i>Framework Library
+                </a>
+                <span class="text-muted text-xs">/</span>
+                <span class="text-brand text-xs fw-bold font-monospace">{{ rule.rule_code }}</span>
+            </div>
+            <h3 class="fw-bold mb-1 text-white">Configure Statutory Rule &amp; Verification Evidence</h3>
+            <p class="text-muted mb-0 small">
+                Verify statutory references or configure site-specific consent requirements pursuant to SPCB directives.
+            </p>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card bg-darker border-secondary border-opacity-25 shadow">
+                <div class="card-header bg-dark border-secondary border-opacity-25 py-3">
+                    <h6 class="text-brand text-xs fw-bold mb-0">
+                        {{ rule.framework }} &bull; {{ rule.rule_code }}
+                    </h6>
+                </div>
+                <div class="card-body p-4">
+                    <form method="POST" action="{{ url_for('compliance.framework_edit', rule_id=rule.id) }}" class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label text-xs text-muted fw-bold">Statutory Rule Title</label>
+                            <input type="text" class="form-control form-control-sm bg-dark text-white border-secondary" value="{{ rule.title }}" readonly>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label text-xs text-muted fw-bold">Official Statutory Reference</label>
+                            <input type="text" class="form-control form-control-sm bg-dark text-white border-secondary font-monospace" value="{{ rule.legal_reference }}" readonly>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-xs text-muted fw-bold">Verification Status *</label>
+                            <select name="verification_status" class="form-select form-select-sm bg-dark text-white border-secondary" required>
+                                <option value="Verified" {% if rule.verification_status == 'Verified' %}selected{% endif %}>Verified</option>
+                                <option value="Verification Required" {% if rule.verification_status == 'Verification Required' %}selected{% endif %}>Verification Required</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-xs text-muted fw-bold">Official Reference Document / Order No.</label>
+                            <input type="text" name="official_reference_document" class="form-control form-control-sm bg-dark text-white border-secondary" value="{{ rule.official_reference_document or '' }}" placeholder="e.g. KSPCB/WPC/RO-BNG/2024/Order-442">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label text-xs text-muted fw-bold">User-Configured Site Requirement</label>
+                            <textarea name="user_configured_requirement" rows="3" class="form-control form-control-sm bg-dark text-white border-secondary" placeholder="Enter specific local limits, freeboard conditions, or analytical thresholds stipulated in the local consent order.">{{ rule.user_configured_requirement or '' }}</textarea>
+                        </div>
+                        <div class="col-12 text-end pt-2">
+                            <a href="{{ url_for('compliance.framework_list') }}" class="btn btn-outline-secondary btn-sm me-2">Cancel</a>
+                            <button type="submit" class="btn btn-brand btn-sm text-dark fw-bold">
+                                <i class="bi bi-check2-circle me-1"></i>Save Rule Configuration
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

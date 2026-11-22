@@ -1,0 +1,266 @@
+{% extends "base.html" %}
+
+{% block title %}Simulation Audit #{{ record.id }} | SLUDGEWISE AI{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+    <div class="col-12 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+        <div>
+            <a href="{{ url_for('simulator.index') }}" class="btn btn-sm btn-outline-secondary mb-2">
+                <i class="bi bi-arrow-left me-1"></i>Back to Simulator
+            </a>
+            <h4 class="fw-bold text-dark mb-1 d-flex align-items-center gap-2">
+                <span>Simulation Report: {{ record.simulation_name }}</span>
+                <span class="badge bg-success-subtle text-success border border-success-subtle fs-xs fw-normal">
+                    {{ record.treatment_method }}
+                </span>
+            </h4>
+            <p class="text-muted text-sm mb-0">
+                Facility: <strong>{{ record.plant.name }}</strong> | Created on {{ record.created_at.strftime('%d-%b-%Y %H:%M') }}
+                {% if record.batch %} | Associated Batch: <span class="font-mono text-primary">{{ record.batch.batch_code }}</span>{% endif %}
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('simulator.export_excel', id=record.id) }}" class="btn btn-sm btn-success text-white shadow-sm">
+                <i class="bi bi-file-earmark-excel me-1"></i>Export Excel (.xlsx)
+            </a>
+            <a href="{{ url_for('simulator.export_pdf', id=record.id) }}" target="_blank" class="btn btn-sm btn-outline-secondary shadow-sm">
+                <i class="bi bi-printer me-1"></i>Printable Report
+            </a>
+            <a href="{{ url_for('simulator.export_csv', id=record.id) }}" class="btn btn-sm btn-outline-secondary shadow-sm">
+                <i class="bi bi-filetype-csv me-1"></i>CSV
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Main Outcome Card -->
+<div class="row g-3 mb-4">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-industrial-dark text-white p-4">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                <div>
+                    <span class="badge bg-brand text-dark fw-bold text-xs text-uppercase px-2 py-1 mb-2">
+                        Theoretical Conservation Model (Dry Solids)
+                    </span>
+                    <h2 class="fw-bold text-white mb-2 tracking-wide">{{ record.mass_reduction_pct }}% Sludge Mass Reduction</h2>
+                    <p class="text-white-50 text-sm mb-0" style="max-width: 750px;">
+                        Processed using <strong>{{ record.treatment_method }}</strong> from initial wet slurry of 
+                        <strong>{{ record.initial_wet_mass_kg }} kg</strong> down to <strong>{{ record.final_wet_mass_kg }} kg</strong> cake, 
+                        extracting an estimated <strong>{{ record.water_removed_kg }} kg</strong> of water.
+                    </p>
+                </div>
+                <div class="text-center p-3 rounded-4 bg-white bg-opacity-10 border border-white border-opacity-20" style="min-width: 170px;">
+                    <div class="text-xxs text-white-50 text-uppercase fw-bold">Target Dryness</div>
+                    <div class="display-6 fw-bold text-brand font-mono my-1">{{ record.target_solids_pct }}%</div>
+                    <span class="badge bg-light text-dark text-xxs">Total Solids (DS)</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Engineering Metrics Breakdown Grid -->
+<div class="card border-0 shadow-sm rounded-3 mb-4">
+    <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+        <div>
+            <h6 class="fw-bold mb-0 text-dark">
+                <i class="bi bi-calculator text-primary me-2"></i>Verified Engineering Solids & Water Distribution
+            </h6>
+            <span class="text-xs text-muted">Theoretical thermodynamic mass balance</span>
+        </div>
+        <span class="badge bg-success-subtle text-success border border-success-subtle">
+            -{{ record.mass_reduction_pct }}% Hauling Cut
+        </span>
+    </div>
+    <div class="card-body p-4 text-center">
+        <div class="row g-3">
+            <div class="col-4 col-md-2">
+                <div class="p-2 rounded bg-light border">
+                    <div class="text-xxs text-muted text-uppercase fw-bold">Initial Wet Sludge</div>
+                    <div class="fs-5 fw-bold text-dark font-mono mt-1">{{ record.initial_wet_mass_kg }}</div>
+                    <div class="text-xxs text-muted">kg/day ({{ record.initial_moisture_pct }}% H₂O)</div>
+                </div>
+            </div>
+            <div class="col-4 col-md-2">
+                <div class="p-2 rounded bg-light border border-success">
+                    <div class="text-xxs text-success-emphasis text-uppercase fw-bold">Conserved Dry Solids</div>
+                    <div class="fs-5 fw-bold text-success font-mono mt-1">{{ record.dry_solids_kg }}</div>
+                    <div class="text-xxs text-muted">kg pure solids</div>
+                </div>
+            </div>
+            <div class="col-4 col-md-2">
+                <div class="p-2 rounded bg-light border">
+                    <div class="text-xxs text-muted text-uppercase fw-bold">Initial Water Mass</div>
+                    <div class="fs-5 fw-bold text-info font-mono mt-1">{{ record.initial_water_kg }}</div>
+                    <div class="text-xxs text-muted">kg liquid water</div>
+                </div>
+            </div>
+            <div class="col-4 col-md-2">
+                <div class="p-2 rounded bg-light border border-warning">
+                    <div class="text-xxs text-warning-emphasis text-uppercase fw-bold">Final Cake Mass</div>
+                    <div class="fs-5 fw-bold text-warning font-mono mt-1">{{ record.final_wet_mass_kg }}</div>
+                    <div class="text-xxs text-muted">kg at {{ record.target_solids_pct }}% DS</div>
+                </div>
+            </div>
+            <div class="col-4 col-md-2">
+                <div class="p-2 rounded bg-light border border-primary">
+                    <div class="text-xxs text-primary text-uppercase fw-bold">Water Extracted</div>
+                    <div class="fs-5 fw-bold text-primary font-mono mt-1">{{ record.water_removed_kg }}</div>
+                    <div class="text-xxs text-muted">kg extracted</div>
+                </div>
+            </div>
+            <div class="col-4 col-md-2">
+                <div class="p-2 rounded bg-primary-subtle text-primary border border-primary-subtle">
+                    <div class="text-xxs text-primary text-uppercase fw-bold">Hauling Reduction</div>
+                    <div class="fs-5 fw-bold font-mono mt-1">-{{ record.mass_reduction_pct }}%</div>
+                    <div class="text-xxs text-muted">Payload decrease</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Chart.js Section -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm rounded-3 h-100">
+            <div class="card-header bg-white py-3 border-bottom">
+                <h6 class="fw-bold mb-0 text-dark">
+                    <i class="bi bi-bar-chart-fill text-primary me-2"></i>Initial Mass vs. Final Cake Mass
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="chart-container" style="position: relative; height: 230px;">
+                    <canvas id="detailMassBarChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm rounded-3 h-100">
+            <div class="card-header bg-white py-3 border-bottom">
+                <h6 class="fw-bold mb-0 text-dark">
+                    <i class="bi bi-pie-chart-fill text-warning me-2"></i>Final Cake Phase Separation
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="chart-container" style="position: relative; height: 230px;">
+                    <canvas id="detailCakeDoughnut"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Comparative Scenario Matrix -->
+{% if scenarios %}
+<div class="card border-0 shadow-sm rounded-3 mb-4">
+    <div class="card-header bg-white py-3 border-bottom">
+        <h6 class="fw-bold mb-0 text-dark">
+            <i class="bi bi-diagram-3 text-primary me-2"></i>Target Solids Sensitivity Comparison Matrix
+        </h6>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 text-sm">
+                <thead class="table-light text-xs text-uppercase text-muted">
+                    <tr>
+                        <th class="ps-3">Scenario</th>
+                        <th>Target % DS</th>
+                        <th>Applicable Method</th>
+                        <th>Est. Final Mass</th>
+                        <th>Water Removed</th>
+                        <th>Mass Reduction</th>
+                        <th class="text-end pe-3">Equipment Capability Note</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for sc in scenarios %}
+                    <tr class="{% if sc.target_ds == record.target_solids_pct %}table-primary bg-opacity-25{% endif %}">
+                        <td class="ps-3 fw-bold text-dark">{{ sc.label }}</td>
+                        <td class="font-mono fw-bold text-success">{{ sc.target_ds }}% DS</td>
+                        <td><span class="badge bg-light text-dark border text-xxs">{{ sc.method }}</span></td>
+                        <td class="font-mono text-warning-emphasis">{{ sc.final_wet_mass_kg }} kg</td>
+                        <td class="font-mono text-primary">{{ sc.water_removed_kg }} kg</td>
+                        <td>
+                            <span class="badge bg-success-subtle text-success font-mono">{{ sc.mass_reduction_pct }}%</span>
+                        </td>
+                        <td class="text-end pe-3 text-xxs text-muted">{{ sc.benchmark_note }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if record.notes %}
+<div class="card border-0 shadow-sm rounded-3 mb-4">
+    <div class="card-header bg-white py-3 border-bottom">
+        <h6 class="fw-bold mb-0 text-dark">
+            <i class="bi bi-chat-left-text text-primary me-2"></i>Engineering Observations & Notes
+        </h6>
+    </div>
+    <div class="card-body p-3 text-sm text-dark bg-light">
+        {{ record.notes }}
+    </div>
+</div>
+{% endif %}
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Bar Chart
+    const ctxBar = document.getElementById('detailMassBarChart');
+    if (ctxBar) {
+        new Chart(ctxBar, {
+            type: 'bar',
+            data: {
+                labels: ['Initial Wet Mass', 'Final Cake Mass', 'Water Extracted'],
+                datasets: [{
+                    data: [{{ record.initial_wet_mass_kg }}, {{ record.final_wet_mass_kg }}, {{ record.water_removed_kg }}],
+                    backgroundColor: ['#64748b', '#f59e0b', '#3b82f6'],
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { beginAtZero: true, grid: { color: '#f1f5f9' }, title: { display: true, text: 'kg/day', font: { size: 10 } } },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+    }
+
+    // Doughnut Chart
+    const ctxCake = document.getElementById('detailCakeDoughnut');
+    if (ctxCake) {
+        new Chart(ctxCake, {
+            type: 'doughnut',
+            data: {
+                labels: ['Dry Solids', 'Residual Water'],
+                datasets: [{
+                    data: [{{ record.dry_solids_kg }}, {{ record.final_water_kg }}],
+                    backgroundColor: ['#10b981', '#f59e0b'],
+                    borderWidth: 2,
+                    borderColor: '#ffffff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom', labels: { boxWidth: 10, padding: 8, font: { size: 10 } } }
+                },
+                cutout: '60%'
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

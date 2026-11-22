@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+
+{% block title %}Sludge Characterisation | SLUDGEWISE AI{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+    <div class="col-12 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+        <div>
+            <h4 class="fw-bold text-dark mb-1 d-flex align-items-center gap-2">
+                <i class="bi bi-shield-check text-success"></i>
+                <span>Sludge Characterisation & Laboratory Registry</span>
+            </h4>
+            <p class="text-muted text-sm mb-0">
+                Heavy metals ($Cr, Pb, Cd, Ni, Zn, Cu, As$), phenol, sulphide, organics, and CPCB Schedule II compliance testing.
+            </p>
+        </div>
+        <div>
+            <a href="{{ url_for('characterisation.new') }}" class="btn btn-brand text-dark fw-bold shadow-sm">
+                <i class="bi bi-plus-circle me-1"></i>New Lab Test Entry
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Compliance Metric Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-4">
+        <div class="card kpi-card shadow-sm border-0 rounded-3 p-3 h-100">
+            <span class="text-xs text-muted text-uppercase fw-bold">Total Lab Analyses</span>
+            <div class="fs-3 fw-bold text-dark font-mono mt-1">{{ total_tests }}</div>
+            <div class="text-xxs text-muted mt-2">Certified lab samples registered</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-4">
+        <div class="card kpi-card shadow-sm border-0 rounded-3 p-3 h-100">
+            <span class="text-xs text-muted text-uppercase fw-bold">Non-Hazardous Bio-Solids</span>
+            <div class="fs-3 fw-bold text-success font-mono mt-1">{{ compliant_count }}</div>
+            <div class="text-xxs text-success mt-2 d-flex align-items-center gap-1">
+                <i class="bi bi-check-circle-fill"></i>
+                <span>Within CPCB Schedule II threshold</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-4">
+        <div class="card kpi-card shadow-sm border-0 rounded-3 p-3 h-100">
+            <span class="text-xs text-muted text-uppercase fw-bold">Hazardous Flagged (Heavy Metals / Toxins)</span>
+            <div class="fs-3 fw-bold text-danger font-mono mt-1">{{ hazardous_count }}</div>
+            <div class="text-xxs text-danger mt-2 d-flex align-items-center gap-1">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+                <span>Requires TSDF secured landfill or AFR kiln</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filter Bar -->
+<div class="card border-0 shadow-sm rounded-3 mb-4">
+    <div class="card-body p-3 bg-white">
+        <form method="GET" action="{{ url_for('characterisation.index') }}" class="row g-2 align-items-end">
+            <div class="col-md-5">
+                <label class="form-label text-xs fw-bold text-muted text-uppercase">Facility</label>
+                <select name="plant_id" class="form-select form-select-sm">
+                    <option value="">All Industrial Facilities</option>
+                    {% for p in plants %}
+                        <option value="{{ p.id }}" {% if selected_plant_id == p.id %}selected{% endif %}>{{ p.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label text-xs fw-bold text-muted text-uppercase">Compliance Status</label>
+                <select name="compliance" class="form-select form-select-sm">
+                    <option value="">All Statuses</option>
+                    <option value="compliant" {% if compliance_filter == 'compliant' %}selected{% endif %}>Non-Hazardous / Compliant Only</option>
+                    <option value="hazardous" {% if compliance_filter == 'hazardous' %}selected{% endif %}>Hazardous / Exceeding Limits Only</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-primary flex-grow-1">
+                    <i class="bi bi-funnel me-1"></i>Filter
+                </button>
+                <a href="{{ url_for('characterisation.index') }}" class="btn btn-sm btn-outline-secondary" title="Reset">
+                    <i class="bi bi-x-circle"></i>
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Laboratory Reports Table -->
+<div class="card border-0 shadow-sm rounded-3">
+    <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+        <div>
+            <h6 class="fw-bold mb-0 text-dark">
+                <i class="bi bi-journal-medical me-2 text-primary"></i>Historical Laboratory Test Results
+            </h6>
+            <span class="text-xs text-muted">CPCB heavy metals, organics, and leachate evaluations</span>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 text-sm">
+                <thead class="table-light text-xs text-uppercase text-muted">
+                    <tr>
+                        <th class="ps-3">Sample Code</th>
+                        <th>Facility</th>
+                        <th>Test Date</th>
+                        <th>pH</th>
+                        <th>Total Solids</th>
+                        <th>Key Heavy Metals</th>
+                        <th>Phenol / Sulphide</th>
+                        <th>Regulatory Classification</th>
+                        <th>Report Attachment</th>
+                        <th class="text-end pe-3">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for a in analyses %}
+                    <tr>
+                        <td class="ps-3 fw-bold font-mono text-dark">
+                            <a href="{{ url_for('characterisation.detail', id=a.id) }}" class="text-decoration-none text-primary">
+                                {{ a.sample_code }}
+                            </a>
+                        </td>
+                        <td>
+                            <div class="fw-semibold text-dark">{{ a.plant.name }}</div>
+                            <span class="text-xxs text-muted">{{ a.lab_name }}</span>
+                        </td>
+                        <td class="text-xs font-mono">
+                            {{ a.test_date.strftime('%d-%b-%Y') }}
+                        </td>
+                        <td class="font-mono">
+                            {{ a.ph }}
+                        </td>
+                        <td class="font-mono fw-semibold">
+                            {{ a.total_solids_pct }}%
+                        </td>
+                        <td class="text-xs font-mono">
+                            <span title="Chromium" class="{% if a.chromium_cr > 50 %}text-danger fw-bold{% endif %}">Cr: {{ a.chromium_cr }}</span>, 
+                            <span title="Lead" class="{% if a.lead_pb > 50 %}text-danger fw-bold{% endif %}">Pb: {{ a.lead_pb }}</span>, 
+                            <span title="Cadmium" class="{% if a.cadmium_cd > 5 %}text-danger fw-bold{% endif %}">Cd: {{ a.cadmium_cd }}</span>
+                        </td>
+                        <td class="text-xs font-mono">
+                            Ph: {{ a.phenol_mg_kg }} | S²⁻: {{ a.sulphide_mg_kg }}
+                        </td>
+                        <td>
+                            {% if a.is_compliant %}
+                                <span class="badge bg-success-subtle text-success border border-success-subtle">
+                                    <i class="bi bi-shield-check me-1"></i>Non-Hazardous
+                                </span>
+                            {% else %}
+                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle" title="{{ a.compliance_summary }}">
+                                    <i class="bi bi-exclamation-octagon me-1"></i>Hazardous
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if a.report_filename %}
+                                <a href="{{ url_for('characterisation.view_report', filename=a.report_filename) }}" target="_blank" class="badge bg-info-subtle text-info text-decoration-none">
+                                    <i class="bi bi-file-earmark-pdf me-1"></i>Report PDF
+                                </a>
+                            {% else %}
+                                <span class="text-muted text-xxs">No file attached</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end pe-3">
+                            <a href="{{ url_for('characterisation.detail', id=a.id) }}" class="btn btn-xs btn-outline-primary">
+                                <i class="bi bi-eye me-1"></i>Inspect
+                            </a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="10" class="text-center py-4 text-muted">
+                            No laboratory records found.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+
+{% block title %}Regulatory Framework Library | SLUDGEWISE AI{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+    <!-- Breadcrumb & Header -->
+    <div class="row align-items-center mb-4">
+        <div class="col-lg-8">
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <a href="{{ url_for('compliance.index') }}" class="text-muted text-xs text-decoration-none">
+                    <i class="bi bi-arrow-left me-1"></i>Compliance Console
+                </a>
+                <span class="text-muted text-xs">/</span>
+                <span class="text-brand text-xs fw-bold">Statutory Framework</span>
+            </div>
+            <h3 class="fw-bold mb-1 text-white">Industrial Sludge Regulatory Framework Reference</h3>
+            <p class="text-muted mb-0 small">
+                Configurable statutory rules across CPCB, KSPCB, EPA 1986, and HOWM 2016. Clearly distinguishes general vs site-specific requirements.
+            </p>
+        </div>
+        <div class="col-lg-4 text-end">
+            <a href="{{ url_for('compliance.checklist') }}" class="btn btn-outline-brand btn-sm">
+                <i class="bi bi-list-check me-1"></i>View Checklist
+            </a>
+        </div>
+    </div>
+
+    <!-- Filter Pills -->
+    <div class="d-flex flex-wrap gap-2 mb-4">
+        <a href="{{ url_for('compliance.framework_list') }}" class="btn btn-sm {% if not selected_framework %}btn-brand text-dark fw-bold{% else %}btn-outline-secondary{% endif %}">
+            All Frameworks ({{ rules|length }})
+        </a>
+        {% for fw in framework_names %}
+        <a href="{{ url_for('compliance.framework_list') }}?framework={{ fw }}" class="btn btn-sm {% if selected_framework == fw %}btn-brand text-dark fw-bold{% else %}btn-outline-secondary{% endif %}">
+            {{ fw }}
+        </a>
+        {% endfor %}
+    </div>
+
+    <!-- Rules Grid -->
+    <div class="row g-4">
+        {% for rule in rules %}
+        <div class="col-md-6 col-lg-4">
+            <div class="card bg-darker border-secondary border-opacity-25 shadow h-100 d-flex flex-column">
+                <div class="card-header bg-dark border-secondary border-opacity-25 py-3 d-flex justify-content-between align-items-start">
+                    <div>
+                        <span class="badge bg-secondary font-monospace text-xxs">{{ rule.rule_code }}</span>
+                        <div class="text-xs text-brand fw-bold mt-1">{{ rule.framework }}</div>
+                    </div>
+                    {% if rule.verification_status == 'Verified' %}
+                        <span class="badge bg-success-subtle text-success text-xxs">
+                            <i class="bi bi-check-circle-fill me-1"></i>Verified
+                        </span>
+                    {% else %}
+                        <span class="badge bg-warning text-dark text-xxs">
+                            <i class="bi bi-exclamation-triangle-fill me-1"></i>Verification Required
+                        </span>
+                    {% endif %}
+                </div>
+                <div class="card-body p-3 flex-grow-1">
+                    <h6 class="text-white fw-bold fs-6 mb-2">{{ rule.title }}</h6>
+                    <div class="p-2 bg-dark rounded border border-secondary border-opacity-25 mb-3 text-xxs">
+                        <span class="text-muted">Statutory Citation:</span><br/>
+                        <strong class="text-info font-monospace">{{ rule.legal_reference }}</strong>
+                    </div>
+                    <p class="text-xxs text-secondary-light mb-3">
+                        {{ rule.description }}
+                    </p>
+
+                    <!-- Scope Tag -->
+                    <div class="d-flex flex-wrap gap-1 mb-3">
+                        {% if rule.is_site_specific %}
+                            <span class="badge bg-info-subtle text-info text-xxs border border-info border-opacity-25">Site-Specific</span>
+                        {% else %}
+                            <span class="badge bg-dark border border-secondary text-muted text-xxs">General Reference</span>
+                        {% endif %}
+                        {% if rule.is_hazardous_only %}
+                            <span class="badge bg-danger-subtle text-danger text-xxs border border-danger border-opacity-25">Hazardous Waste Only</span>
+                        {% else %}
+                            <span class="badge bg-secondary-subtle text-secondary-light text-xxs">All Sludge Streams</span>
+                        {% endif %}
+                    </div>
+
+                    {% if rule.user_configured_requirement %}
+                    <div class="p-2 rounded bg-dark border border-brand border-opacity-25 text-xxs text-white mb-3">
+                        <strong class="text-brand">Site Requirement:</strong> {{ rule.user_configured_requirement }}
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="card-footer bg-dark border-secondary border-opacity-25 py-2 text-end">
+                    <a href="{{ url_for('compliance.framework_edit', rule_id=rule.id) }}" class="btn btn-outline-brand btn-xs">
+                        <i class="bi bi-pencil me-1"></i>Configure / Verify
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

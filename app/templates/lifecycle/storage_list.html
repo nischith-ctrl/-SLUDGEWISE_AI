@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+
+{% block title %}Storage Areas & Yard Capacity - SludgeWise AI{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+    <!-- Breadcrumb & Header -->
+    <div class="row align-items-center mb-4">
+        <div class="col-lg-8">
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <a href="{{ url_for('lifecycle.index') }}" class="text-muted text-xs text-decoration-none">
+                    <i class="bi bi-arrow-left me-1"></i>Lifecycle Console
+                </a>
+                <span class="text-muted text-xs">/</span>
+                <span class="text-brand text-xs fw-bold">Storage Yards</span>
+            </div>
+            <h3 class="fw-bold mb-1 text-white">Sludge Storage Facilities &amp; Capacity Tracker</h3>
+            <p class="text-muted mb-0 small">
+                Monitor storage yard holding limits, condition statuses, batch allocations, and transfers.
+            </p>
+        </div>
+        <div class="col-lg-4 text-end">
+            {% if current_user.role in ['Admin', 'Plant Engineer'] %}
+            <button class="btn btn-brand btn-sm text-dark fw-bold" data-bs-toggle="modal" data-bs-target="#newStorageModal">
+                <i class="bi bi-plus-lg me-1"></i>Add Storage Area
+            </button>
+            {% endif %}
+            <a href="{{ url_for('lifecycle.inspection_new') }}" class="btn btn-outline-warning text-dark btn-sm">
+                <i class="bi bi-shield-check me-1"></i>Record Inspection
+            </a>
+        </div>
+    </div>
+
+    <!-- Quick Assignment Action Card -->
+    <div class="card bg-darker border-secondary border-opacity-25 shadow-sm mb-4">
+        <div class="card-header bg-dark border-secondary border-opacity-25 py-2">
+            <h6 class="text-brand text-xs fw-bold mb-0">
+                <i class="bi bi-box-arrow-in-down me-1"></i>Assign or Transfer Sludge Batch
+            </h6>
+        </div>
+        <div class="card-body p-3">
+            <form action="{{ url_for('lifecycle.storage_assign') }}" method="POST" class="row g-2 align-items-end">
+                <div class="col-md-4">
+                    <label class="text-xxs text-muted fw-bold">Select Inventory Batch *</label>
+                    <select name="inventory_id" class="form-select form-select-sm bg-dark text-white border-secondary" required>
+                        <option value="">-- Choose Batch --</option>
+                        {% for inv in inventories %}
+                        <option value="{{ inv.id }}">
+                            {{ inv.batch.batch_code if inv.batch else ('ID #' ~ inv.batch_id) }} - {{ "{:,.0f}".format(inv.wet_mass_kg) }} kg ({{ inv.storage_status }})
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="text-xxs text-muted fw-bold">Target Storage Area *</label>
+                    <select name="storage_area_id" class="form-select form-select-sm bg-dark text-white border-secondary" required>
+                        <option value="">-- Choose Storage Bay --</option>
+                        {% for a in areas %}
+                        <option value="{{ a.id }}">
+                            {{ a.name }} ({{ a.area_code }}) - Available: {{ "{:,.0f}".format(a.available_capacity_kg) }} kg
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="text-xxs text-muted fw-bold">Quantity (kg) *</label>
+                    <input type="number" step="10" min="1" name="quantity_kg" class="form-control form-control-sm bg-dark text-white border-secondary font-monospace" placeholder="kg" required>
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-brand btn-sm text-dark fw-bold w-100">
+                        <i class="bi bi-check2-circle me-1"></i>Store Sludge
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Storage Yards Grid -->
+    <div class="row g-4 mb-4">
+        {% for a in areas %}
+        <div class="col-md-6 col-lg-4">
+            <div class="card bg-darker border-secondary border-opacity-25 shadow h-100">
+                <div class="card-header bg-dark border-secondary border-opacity-25 py-3 d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="badge bg-secondary font-monospace text-xxs">{{ a.area_code }}</span>
+                        <h6 class="mb-0 text-white fw-bold mt-1">{{ a.name }}</h6>
+                    </div>
+                    <span class="badge {% if a.storage_condition == 'Good' %}bg-success-subtle text-success{% elif a.storage_condition == 'Adequate' %}bg-info-subtle text-info{% elif a.storage_condition == 'Requires Maintenance' %}bg-warning-subtle text-warning{% else %}bg-danger-subtle text-danger{% endif %} text-xxs">
+                        {{ a.storage_condition }}
+                    </span>
+                </div>
+                <div class="card-body p-3">
+                    <div class="text-xs text-muted mb-2">
+                        <i class="bi bi-geo-alt me-1 text-info"></i>{{ a.location }}
+                    </div>
+                    <div class="text-xxs text-muted mb-3">
+                        <i class="bi bi-layers me-1 text-brand"></i>{{ a.storage_type }} | Operator: <strong>{{ a.responsible_operator }}</strong>
+                    </div>
+
+                    <!-- Capacity Progress -->
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between text-xs mb-1">
+                            <span class="text-muted">Utilization:</span>
+                            <span class="fw-bold font-monospace {% if a.utilization_pct >= a.warning_threshold_pct %}text-danger{% elif a.utilization_pct >= 70 %}text-warning{% else %}text-brand{% endif %}">
+                                {{ a.utilization_pct }}%
+                            </span>
+                        </div>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar {% if a.utilization_pct >= a.warning_threshold_pct %}bg-danger{% elif a.utilization_pct >= 70 %}bg-warning{% else %}bg-brand{% endif %}" 
+                                 style="width: {{ a.utilization_pct }}%;"></div>
+                        </div>
+                        <div class="d-flex justify-content-between text-xxs text-muted mt-1">
+                            <span>Stored: <strong class="text-white">{{ "{:,.0f}".format(a.current_quantity_kg) }} kg</strong></span>
+                            <span>Cap: {{ "{:,.0f}".format(a.capacity_kg) }} kg</span>
+                        </div>
+                    </div>
+
+                    <div class="p-2 bg-dark rounded border border-secondary border-opacity-25 text-xxs text-muted d-flex justify-content-between mb-3">
+                        <span>Available Space:</span>
+                        <span class="text-info fw-bold font-monospace">{{ "{:,.0f}".format(a.available_capacity_kg) }} kg</span>
+                    </div>
+
+                    <!-- Action Link -->
+                    <div class="d-flex justify-content-between align-items-center">
+                        <a href="{{ url_for('lifecycle.inspection_new') }}?area_id={{ a.id }}" class="text-warning text-xxs text-decoration-none">
+                            <i class="bi bi-clipboard-check me-1"></i>Inspect Bay
+                        </a>
+                        <a href="{{ url_for('lifecycle.storage_detail', id=a.id) }}" class="btn btn-outline-brand btn-xs">
+                            Manage Bay &rarr;
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="col-12 text-center py-5 text-muted">
+            <i class="bi bi-building fs-1 d-block mb-2"></i>
+            No storage areas configured. Click "Add Storage Area" to define holding bays.
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Modal: New Storage Area -->
+<div class="modal fade" id="newStorageModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content bg-darker text-white border-secondary">
+            <div class="modal-header bg-dark border-secondary">
+                <h5 class="modal-title fw-bold text-brand">Add New Sludge Storage Area</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{{ url_for('lifecycle.storage_new') }}" method="POST">
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label text-xs text-muted fw-bold">Operating Plant *</label>
+                            <select name="plant_id" class="form-select form-select-sm bg-dark text-white border-secondary" required>
+                                {% for plant in plants %}
+                                <option value="{{ plant.id }}">{{ plant.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-xs text-muted fw-bold">Area Code (Unique) *</label>
+                            <input type="text" name="area_code" class="form-control form-control-sm bg-dark text-white border-secondary font-monospace" placeholder="e.g. SA-BAY-03" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-xs text-muted fw-bold">Storage Type *</label>
+                            <select name="storage_type" class="form-select form-select-sm bg-dark text-white border-secondary" required>
+                                {% for st in storage_types %}
+                                <option value="{{ st }}">{{ st }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label text-xs text-muted fw-bold">Storage Area Name *</label>
+                            <input type="text" name="name" class="form-control form-control-sm bg-dark text-white border-secondary" placeholder="e.g. Hazardous Sludge Holding Bay 3" required>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label text-xs text-muted fw-bold">Physical Location *</label>
+                            <input type="text" name="location" class="form-control form-control-sm bg-dark text-white border-secondary" placeholder="e.g. South Perimeter ETP Bay 3" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-xs text-muted fw-bold">Storage Capacity (kg) *</label>
+                            <input type="number" step="100" min="100" name="capacity_kg" class="form-control form-control-sm bg-dark text-white border-secondary font-monospace" value="50000" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-xs text-muted fw-bold">Capacity Warning Limit (%)</label>
+                            <input type="number" min="50" max="99" name="warning_threshold_pct" class="form-control form-control-sm bg-dark text-white border-secondary font-monospace" value="85" required>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label text-xs text-muted fw-bold">Responsible Operator *</label>
+                            <input type="text" name="responsible_operator" class="form-control form-control-sm bg-dark text-white border-secondary" value="{{ current_user.full_name }}" required>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-dark border-secondary">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-brand btn-sm text-dark fw-bold">Create Storage Bay</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

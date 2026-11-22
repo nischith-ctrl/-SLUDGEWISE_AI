@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+
+{% block title %}Final Disposal & Co-Processing - SludgeWise AI{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+    <!-- Breadcrumb & Header -->
+    <div class="row align-items-center mb-4">
+        <div class="col-lg-8">
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <a href="{{ url_for('lifecycle.index') }}" class="text-muted text-xs text-decoration-none">
+                    <i class="bi bi-arrow-left me-1"></i>Lifecycle Console
+                </a>
+                <span class="text-muted text-xs">/</span>
+                <span class="text-success text-xs fw-bold">Final Disposal</span>
+            </div>
+            <h3 class="fw-bold mb-1 text-white">Final Disposal, Landfill &amp; Co-Processing Tracking</h3>
+            <p class="text-muted mb-0 small">
+                Verify receiving facilities, weighbridge receipts, and certified disposal/destruction certificates for regulatory closure.
+            </p>
+        </div>
+        <div class="col-lg-4 text-end">
+            <a href="{{ url_for('lifecycle.disposal_new') }}" class="btn btn-brand btn-sm text-dark fw-bold">
+                <i class="bi bi-plus-lg me-1"></i>Record Final Disposal
+            </a>
+        </div>
+    </div>
+
+    <!-- Active In-Transit Batches Ready for Disposal Confirmation -->
+    {% if transports_in_transit %}
+    <div class="card bg-darker border-warning border-opacity-50 shadow mb-4">
+        <div class="card-header bg-dark border-warning border-opacity-25 py-2 d-flex justify-content-between align-items-center">
+            <span class="text-warning text-xs fw-bold">
+                <i class="bi bi-exclamation-circle me-1"></i>Awaiting Final Disposal &amp; Receiving Confirmation ({{ transports_in_transit|length }} Active Shipments)
+            </span>
+            <span class="text-xxs text-muted">Confirm delivery and upload weighbridge slip</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-dark table-hover mb-0 text-xs align-middle">
+                    <thead>
+                        <tr class="text-muted text-xxs text-uppercase">
+                            <th class="ps-3">Tracking #</th>
+                            <th>Batch ID</th>
+                            <th>Vehicle &amp; Transporter</th>
+                            <th class="text-end">Dispatched Mass (kg)</th>
+                            <th>Destination Facility</th>
+                            <th class="text-end pe-3">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for t in transports_in_transit %}
+                        <tr>
+                            <td class="ps-3">
+                                <a href="{{ url_for('lifecycle.transport_detail', id=t.id) }}" class="fw-bold text-brand font-monospace text-decoration-none">
+                                    {{ t.tracking_number }}
+                                </a>
+                            </td>
+                            <td class="font-monospace text-white">{{ t.batch.batch_code if t.batch else t.batch_id }}</td>
+                            <td>{{ t.vehicle_registration }} ({{ t.transporter_name }})</td>
+                            <td class="text-end font-monospace text-white fw-bold">{{ "{:,.1f}".format(t.transport_quantity_kg) }}</td>
+                            <td>{{ t.destination_facility }}</td>
+                            <td class="text-end pe-3">
+                                <a href="{{ url_for('lifecycle.disposal_new') }}?transport_id={{ t.id }}&inventory_id={{ t.inventory_id }}" class="btn btn-success btn-xs fw-bold text-dark">
+                                    <i class="bi bi-check2-circle me-1"></i>Confirm Receipt &amp; Certificate
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Final Disposal Log -->
+    <div class="card bg-darker border-secondary border-opacity-25 shadow">
+        <div class="card-header bg-dark border-secondary border-opacity-25 py-3 d-flex justify-content-between align-items-center">
+            <h6 class="mb-0 text-white fw-bold">
+                <i class="bi bi-file-earmark-check text-success me-2"></i>Certified Final Disposal &amp; Co-Processing Register
+            </h6>
+            <span class="badge bg-secondary">{{ disposals|length }} Records Logged</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-dark table-hover mb-0 text-xs align-middle">
+                    <thead class="table-light text-dark text-xxs text-uppercase">
+                        <tr>
+                            <th class="ps-3">Certificate Code</th>
+                            <th>Batch ID</th>
+                            <th>Receiving Facility &amp; Auth Ref</th>
+                            <th>Disposal Route</th>
+                            <th class="text-end">Quantity (kg)</th>
+                            <th>Receipt Date</th>
+                            <th>Receiving Officer</th>
+                            <th class="text-center">Documents</th>
+                            <th class="text-end pe-3">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for d in disposals %}
+                        <tr>
+                            <td class="ps-3">
+                                <a href="{{ url_for('lifecycle.disposal_detail', id=d.id) }}" class="fw-bold text-success font-monospace text-decoration-none">
+                                    {{ d.disposal_code }}
+                                </a>
+                            </td>
+                            <td>
+                                <a href="{{ url_for('lifecycle.batch_lifecycle', batch_id=d.batch_id) }}" class="text-white text-decoration-none font-monospace">
+                                    {{ d.batch.batch_code if d.batch else d.batch_id }}
+                                </a>
+                            </td>
+                            <td>
+                                <div class="text-white fw-semibold">{{ d.facility_name }}</div>
+                                <div class="text-xxs text-muted font-monospace">Auth: {{ d.facility_authorisation }}</div>
+                            </td>
+                            <td>
+                                <span class="badge bg-dark border border-secondary text-info text-xxs">
+                                    {{ d.disposal_method }}
+                                </span>
+                            </td>
+                            <td class="text-end font-monospace text-white fw-bold">
+                                {{ "{:,.1f}".format(d.quantity_received_kg) }}
+                            </td>
+                            <td class="font-monospace text-muted">{{ d.receipt_date.strftime('%d-%b-%Y') }}</td>
+                            <td>{{ d.receiving_officer }}</td>
+                            <td class="text-center">
+                                {% if d.weighbridge_slip_filename %}
+                                <a href="{{ url_for('lifecycle.serve_document', filename=d.weighbridge_slip_filename) }}" target="_blank" class="badge bg-dark border border-secondary text-light text-xxs me-1 text-decoration-none" title="Weighbridge Slip">
+                                    <i class="bi bi-receipt"></i> Slip
+                                </a>
+                                {% endif %}
+                                {% if d.certificate_filename %}
+                                <a href="{{ url_for('lifecycle.serve_document', filename=d.certificate_filename) }}" target="_blank" class="badge bg-success-subtle text-success text-xxs text-decoration-none" title="Disposal Certificate">
+                                    <i class="bi bi-file-earmark-check"></i> Cert
+                                </a>
+                                {% endif %}
+                            </td>
+                            <td class="text-end pe-3">
+                                <a href="{{ url_for('lifecycle.disposal_detail', id=d.id) }}" class="btn btn-outline-brand btn-xs">
+                                    <i class="bi bi-eye"></i> View
+                                </a>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="9" class="text-center py-4 text-muted">
+                                No final disposal records logged. Dispatched consignments can be confirmed upon arrival.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

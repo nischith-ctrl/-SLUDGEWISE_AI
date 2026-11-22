@@ -1,0 +1,293 @@
+{% extends 'base.html' %}
+
+{% block title %}Regulatory Compliance Management | SLUDGEWISE AI{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+    <!-- Header Banner -->
+    <div class="row align-items-center mb-4">
+        <div class="col-lg-8">
+            <div class="d-flex align-items-center gap-3">
+                <div class="p-3 bg-brand bg-opacity-10 border border-brand border-opacity-25 rounded-3 text-brand">
+                    <i class="bi bi-file-earmark-check-fill fs-2"></i>
+                </div>
+                <div>
+                    <h3 class="fw-bold mb-1 text-white">Regulatory Compliance &amp; SPCB / CPCB Audit Console</h3>
+                    <p class="text-muted mb-0 small">
+                        Verify statutory obligations, KSPCB / CPCB consent terms, HOWM 2016 rules, and maintain verified evidence audit trails.
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4 text-end">
+            <div class="btn-group">
+                <a href="{{ url_for('compliance.checklist') }}" class="btn btn-brand btn-sm text-dark fw-bold">
+                    <i class="bi bi-list-check me-1"></i>Compliance Checklist
+                </a>
+                <a href="{{ url_for('compliance.framework_list') }}" class="btn btn-outline-info btn-sm">
+                    <i class="bi bi-journal-bookmark me-1"></i>Statutory Rules
+                </a>
+                <a href="{{ url_for('compliance.alerts_center') }}" class="btn btn-outline-warning text-dark btn-sm">
+                    <i class="bi bi-bell me-1"></i>Alerts ({{ active_alerts|length }})
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Compliance Score & Operational KPI Metrics -->
+    <div class="row g-3 mb-4">
+        <!-- Metric 1: Compliance Completion Score -->
+        <div class="col-sm-6 col-lg-3">
+            <div class="card bg-darker border-secondary border-opacity-25 p-3 h-100 shadow">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="text-xxs text-uppercase text-muted fw-bold">Compliance Checklist Status</span>
+                    <i class="bi bi-shield-check text-brand fs-5"></i>
+                </div>
+                <div class="fs-4 fw-bold text-white font-monospace">
+                    {{ metrics.compliance_score_pct }}% <span class="fs-6 fw-normal text-muted">Complete</span>
+                </div>
+                <div class="progress mt-2" style="height: 6px;">
+                    <div class="progress-bar bg-brand" style="width: {{ metrics.compliance_score_pct }}%;"></div>
+                </div>
+                <div class="text-xxs text-muted mt-2 d-flex justify-content-between">
+                    <span>{{ metrics.completed_count }} of {{ metrics.total_checklist_items }} verified</span>
+                    <span class="text-warning">{{ metrics.pending_count }} pending</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Metric 2: Pending Tasks & Overdue Items -->
+        <div class="col-sm-6 col-lg-3">
+            <div class="card bg-darker border-secondary border-opacity-25 p-3 h-100 shadow">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="text-xxs text-uppercase text-muted fw-bold">Action Required Tasks</span>
+                    <i class="bi bi-clock-history text-warning fs-5"></i>
+                </div>
+                <div class="fs-4 fw-bold text-warning font-monospace">
+                    {{ metrics.pending_count + metrics.requires_review_count }} <span class="fs-6 fw-normal text-muted">Tasks</span>
+                </div>
+                <div class="text-xxs text-muted mt-2">
+                    Overdue Reviews: <span class="text-danger fw-bold font-monospace">{{ metrics.overdue_count }}</span>
+                </div>
+                <div class="text-xxs text-muted mt-1">
+                    <a href="{{ url_for('compliance.checklist') }}?status=Pending" class="text-warning text-decoration-none">Review open tasks &rarr;</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Metric 3: Active Compliance Alerts -->
+        <div class="col-sm-6 col-lg-3">
+            <div class="card bg-darker border-secondary border-opacity-25 p-3 h-100 shadow">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="text-xxs text-uppercase text-muted fw-bold">Active Regulatory Alerts</span>
+                    <i class="bi bi-exclamation-triangle-fill text-danger fs-5"></i>
+                </div>
+                <div class="fs-4 fw-bold text-danger font-monospace">
+                    {{ active_alerts|length }} <span class="fs-6 fw-normal text-muted">Flags</span>
+                </div>
+                <div class="text-xxs text-muted mt-2">
+                    <span class="text-danger fw-bold">{{ metrics.critical_alerts_count }} Critical</span> &bull; 
+                    <span class="text-warning">{{ metrics.high_alerts_count }} High</span> &bull; 
+                    <span class="text-info">{{ metrics.medium_alerts_count }} Medium</span>
+                </div>
+                <div class="text-xxs text-muted mt-1">
+                    <a href="{{ url_for('compliance.alerts_center') }}" class="text-danger text-decoration-none">Investigate alerts &rarr;</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Metric 4: Statutory Verification Status -->
+        <div class="col-sm-6 col-lg-3">
+            <div class="card bg-darker border-secondary border-opacity-25 p-3 h-100 shadow">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="text-xxs text-uppercase text-muted fw-bold">Framework References</span>
+                    <i class="bi bi-book-half text-info fs-5"></i>
+                </div>
+                <div class="fs-4 fw-bold text-info font-monospace">
+                    {{ framework_rules|length }} <span class="fs-6 fw-normal text-muted">Rules</span>
+                </div>
+                <div class="text-xxs text-muted mt-2">
+                    {% if metrics.unverified_rules_count > 0 %}
+                        <span class="badge bg-warning text-dark text-xxs">{{ metrics.unverified_rules_count }} Verification Required</span>
+                    {% else %}
+                        <span class="badge bg-success-subtle text-success text-xxs">All Statutory Rules Verified</span>
+                    {% endif %}
+                </div>
+                <div class="text-xxs text-muted mt-1">
+                    <a href="{{ url_for('compliance.framework_list') }}" class="text-info text-decoration-none">Browse rule library &rarr;</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Active Compliance Alerts Banner -->
+    {% if active_alerts %}
+    <div class="card bg-darker border-danger border-opacity-50 shadow mb-4">
+        <div class="card-header bg-dark border-secondary border-opacity-25 py-3 d-flex justify-content-between align-items-center">
+            <h6 class="mb-0 text-warning fw-bold">
+                <i class="bi bi-shield-exclamation text-danger me-2"></i>Active Compliance &amp; Environmental Safety Alerts
+            </h6>
+            <a href="{{ url_for('compliance.alerts_center') }}" class="btn btn-xs btn-outline-warning text-dark">View All ({{ active_alerts|length }})</a>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-dark table-hover mb-0 text-xs align-middle">
+                    <thead>
+                        <tr class="text-muted text-xxs text-uppercase">
+                            <th class="ps-3">Severity</th>
+                            <th>Category</th>
+                            <th>Alert Title</th>
+                            <th>Facility</th>
+                            <th>Description</th>
+                            <th class="text-end pe-3">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for a in active_alerts[:5] %}
+                        <tr>
+                            <td class="ps-3">
+                                <span class="badge {% if a.severity == 'Critical' %}bg-danger{% elif a.severity == 'High' %}bg-warning text-dark{% else %}bg-info text-dark{% endif %} text-xxs">
+                                    {{ a.severity }}
+                                </span>
+                            </td>
+                            <td><span class="text-white">{{ a.category }}</span></td>
+                            <td class="fw-bold text-white">{{ a.title }}</td>
+                            <td class="text-muted">{{ a.plant_name }}</td>
+                            <td class="text-secondary-light">{{ a.description }}</td>
+                            <td class="text-end pe-3">
+                                <a href="{{ a.action_url }}" class="btn btn-outline-brand btn-xs">
+                                    {{ a.action_label }} &rarr;
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Row: Four Compliance Pillars & Recent Activity Audit Trail -->
+    <div class="row g-4 mb-4">
+        <!-- Four Statutory Checklist Pillars -->
+        <div class="col-lg-7">
+            <div class="card bg-darker border-secondary border-opacity-25 shadow h-100">
+                <div class="card-header bg-dark border-secondary border-opacity-25 py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0 text-white fw-bold">
+                        <i class="bi bi-columns-gap text-brand me-2"></i>Four Statutory Compliance Pillars
+                    </h6>
+                    <a href="{{ url_for('compliance.checklist') }}" class="btn btn-xs btn-outline-brand">Open Checklist</a>
+                </div>
+                <div class="card-body p-3">
+                    <div class="row g-3">
+                        <!-- Pillar 1: Sludge Characterisation -->
+                        <div class="col-md-6">
+                            <div class="p-3 bg-dark rounded border border-secondary border-opacity-25 h-100">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h6 class="fw-bold text-info mb-0 text-xs"><i class="bi bi-droplet-half me-1"></i>1. Characterisation</h6>
+                                    <span class="badge bg-secondary text-xxs">Lab &amp; Toxicity</span>
+                                </div>
+                                <p class="text-xxs text-muted mb-2">
+                                    Accredited NABL lab testing for pH, TS, COD, heavy metals (Cr, Pb), and leachability before classification.
+                                </p>
+                                <a href="{{ url_for('compliance.checklist') }}?category=Sludge Characterisation" class="btn btn-xs btn-outline-info w-100">
+                                    View Characterisation Items &rarr;
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- Pillar 2: Storage and Handling -->
+                        <div class="col-md-6">
+                            <div class="p-3 bg-dark rounded border border-secondary border-opacity-25 h-100">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h6 class="fw-bold text-warning mb-0 text-xs"><i class="bi bi-building me-1"></i>2. Storage &amp; Handling</h6>
+                                    <span class="badge bg-secondary text-xxs">HOWM Rule 8</span>
+                                </div>
+                                <p class="text-xxs text-muted mb-2">
+                                    Impermeable concrete bunding, leachate collection, statutory signage, and 90-day holding limit compliance.
+                                </p>
+                                <a href="{{ url_for('compliance.checklist') }}?category=Storage and Handling" class="btn btn-xs btn-outline-warning text-dark w-100">
+                                    View Storage Items &rarr;
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- Pillar 3: Transportation -->
+                        <div class="col-md-6">
+                            <div class="p-3 bg-dark rounded border border-secondary border-opacity-25 h-100">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h6 class="fw-bold text-primary mb-0 text-xs"><i class="bi bi-truck me-1"></i>3. Transportation</h6>
+                                    <span class="badge bg-secondary text-xxs">Form 10 Manifest</span>
+                                </div>
+                                <p class="text-xxs text-muted mb-2">
+                                    Valid transporter authorisation, driver TREMCARD, GPS tracking, and verified 7-copy manifest trail.
+                                </p>
+                                <a href="{{ url_for('compliance.checklist') }}?category=Transportation" class="btn btn-xs btn-outline-primary w-100">
+                                    View Transport Items &rarr;
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- Pillar 4: Disposal & Valorisation -->
+                        <div class="col-md-6">
+                            <div class="p-3 bg-dark rounded border border-secondary border-opacity-25 h-100">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h6 class="fw-bold text-success mb-0 text-xs"><i class="bi bi-check-circle me-1"></i>4. Disposal &amp; Valorisation</h6>
+                                    <span class="badge bg-secondary text-xxs">TSDF &amp; Cement AFR</span>
+                                </div>
+                                <p class="text-xxs text-muted mb-2">
+                                    Receiving facility SPCB authorisation, weighbridge slip reconciliation, and final destruction certificate.
+                                </p>
+                                <a href="{{ url_for('compliance.checklist') }}?category=Disposal" class="btn btn-xs btn-outline-success w-100">
+                                    View Disposal Items &rarr;
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Activity Audit Trail -->
+        <div class="col-lg-5">
+            <div class="card bg-darker border-secondary border-opacity-25 shadow h-100">
+                <div class="card-header bg-dark border-secondary border-opacity-25 py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0 text-white fw-bold">
+                        <i class="bi bi-clock-history text-brand me-2"></i>Compliance Activity Audit Trail
+                    </h6>
+                    <span class="badge bg-dark border text-muted text-xxs">Immutable Log</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="list-group list-group-flush">
+                        {% if recent_audits %}
+                            {% for log in recent_audits %}
+                            <div class="list-group-item bg-darker border-secondary border-opacity-25 p-3">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span class="fw-bold text-white text-xs">{{ log.checklist_item.title if log.checklist_item else 'Compliance Task' }}</span>
+                                    <span class="badge {% if log.new_status == 'Complete' %}bg-success{% elif log.new_status == 'Requires Review' %}bg-warning text-dark{% else %}bg-secondary{% endif %} text-xxs">
+                                        {{ log.new_status or log.action }}
+                                    </span>
+                                </div>
+                                <div class="text-xxs text-muted">
+                                    {{ log.remarks or 'Status updated.' }}
+                                </div>
+                                <div class="d-flex justify-content-between text-xxs text-secondary-light mt-1">
+                                    <span><i class="bi bi-person me-1"></i>{{ log.changed_by }}</span>
+                                    <span>{{ log.timestamp.strftime('%d-%b %H:%M') }}</span>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                            <div class="p-4 text-center text-muted text-xs">
+                                <i class="bi bi-shield-check fs-2 d-block mb-2 text-secondary"></i>
+                                No compliance changes logged yet.
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
