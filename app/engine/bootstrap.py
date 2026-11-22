@@ -6,6 +6,7 @@ tables or modifying existing user data.
 """
 
 from datetime import datetime, date, timedelta, timezone
+import os
 from app.models import (
     db, User, Plant, TreatmentTechnology, StorageArea, SludgeBatch,
     WastewaterLog, LabAnalysis, HandlingIssue,
@@ -76,15 +77,20 @@ def seed_default_accounts_if_empty():
 
         db.session.flush()
 
-        # 3. System Default Accounts (with password hashing)
+        # 3. System Default Accounts (with password hashing and env overrides)
+        admin_username = os.environ.get('ADMIN_USERNAME', 'admin').strip() or 'admin'
+        admin_email = os.environ.get('ADMIN_EMAIL', 'admin@sludgewise.ai').strip() or 'admin@sludgewise.ai'
+        admin_password = os.environ.get('ADMIN_PASSWORD', 'Admin@123')
+        admin_full_name = os.environ.get('ADMIN_FULL_NAME', 'Lead EHS Systems Admin').strip() or 'Lead EHS Systems Admin'
+
         admin_user = User(
-            username="admin",
-            email="admin@sludgewise.ai",
-            full_name="Lead EHS Systems Admin",
+            username=admin_username,
+            email=admin_email,
+            full_name=admin_full_name,
             role="Admin",
             plant_id=primary_plant.id
         )
-        admin_user.set_password("Admin@123")
+        admin_user.set_password(admin_password)
 
         engineer_user = User(
             username="engineer",
@@ -280,5 +286,61 @@ def seed_default_accounts_if_empty():
         return True  # Bootstrap successfully completed
 
     except Exception as e:
+        db.session.rollback()
+        return False
+
+
+def sync_production_admin_from_env():
+    """
+    Synchronizes the project owner's administrator account using production environment variables:
+    ADMIN_EMAIL, ADMIN_PASSWORD, ADMIN_USERNAME, ADMIN_FULL_NAME.
+    Preserves all existing data. Never exposes passwords. Idempotent.
+    """
+    admin_password = os.environ.get('ADMIN_PASSWORD')
+    admin_email = os.environ.get('ADMIN_EMAIL')
+    admin_username = os.environ.get('ADMIN_USERNAME')
+    admin_full_name = os.environ.get('ADMIN_FULL_NAME')
+
+    # If no custom admin credentials are provided in the environment, skip sync
+    if not (admin_password or admin_email):
+        return False
+
+    try:
+        primary_plant = Plant.query.first()
+        plant_id = primary_plant.id if primary_plant else None
+
+        # Look for existing admin user by username, email, or role
+        admin_user = None
+        if admin_username:
+            admin_user = User.query.filter_by(username=admin_username).first()
+        if not admin_user and admin_email:
+            admin_user = User.query.filter_by(email=admin_email).first()
+        if not admin_user:
+            admin_user = User.query.filter_by(role='Admin').first()
+
+        if admin_user:
+            if admin_email:
+                admin_user.email = admin_email
+            if admin_username:
+                admin_user.username = admin_username
+            if admin_full_name:
+                admin_user.full_name = admin_full_name
+            if admin_password:
+                admin_user.set_password(admin_password)
+            db.session.commit()
+            return True
+        else:
+            new_admin = User(
+                username=admin_username or "admin",
+                email=admin_email or "admin@sludgewise.ai",
+                full_name=admin_full_name or "Project Owner Administrator",
+                role="Admin",
+                plant_id=plant_id
+            )
+            new_admin.set_password(admin_password or "Admin@123")
+            db.session.add(new_admin)
+            db.session.commit()
+            return True
+    except Exception:
         db.session.rollback()
         return False

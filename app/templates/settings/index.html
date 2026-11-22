@@ -74,8 +74,24 @@
             </div>
         </div>
 
-        <!-- Demonstration Dataset Control -->
+        <!-- Demonstration Dataset & Security Controls -->
         <div class="col-lg-4">
+            <!-- Account Security Card -->
+            <div class="card bg-darker border-secondary border-opacity-25 shadow p-3 mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="text-white fw-bold fs-6 mb-0">
+                        <i class="bi bi-shield-lock text-brand me-1"></i>Account Security
+                    </h6>
+                    <span class="badge bg-secondary text-xxs font-monospace">{{ current_user.role }}</span>
+                </div>
+                <p class="text-xxs text-muted mb-3">
+                    Logged in as <strong class="text-white">{{ current_user.full_name }}</strong> (<code>@{{ current_user.username }}</code>). Change your password securely at any time.
+                </p>
+                <a href="{{ url_for('settings.change_password') }}" class="btn btn-outline-brand btn-sm w-100 fw-bold">
+                    <i class="bi bi-key me-1"></i>Change My Password
+                </a>
+            </div>
+
             <div class="card bg-darker border-secondary border-opacity-25 shadow p-3 mb-4">
                 <h6 class="text-white fw-bold fs-6 mb-2">
                     <i class="bi bi-database-check text-brand me-1"></i>Demonstration Data Management

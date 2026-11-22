@@ -10,7 +10,5 @@ if __name__ == '__main__':
     print(f"  SLUDGEWISE AI – Smart Sludge Management & Decision Support    ")
     print(f"  Industrial Sludge Analysis, Optimisation & Management         ")
     print(f"  Running on: http://127.0.0.1:{port}                           ")
-    print(f"  Admin: admin@sludgewise.ai / Admin@123                        ")
-    print(f"  Engineer: engineer@sludgewise.ai / Engineer@123               ")
     print(f"================================================================")
     app.run(host='127.0.0.1', port=port, debug=True)

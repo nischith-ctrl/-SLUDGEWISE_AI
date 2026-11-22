@@ -124,3 +124,63 @@ def reset_demo_data():
         flash(f"Error resetting demo dataset: {str(e)}", "danger")
 
     return redirect(url_for('settings.index'))
+
+
+@settings_bp.route('/change-password', methods=['GET', 'POST'])
+@login_required
+def change_password():
+    """
+    Self-service secure password update for the authenticated user.
+    Requires verifying the current password, enforces minimum 8 characters,
+    and updates using secure cryptographic hashing.
+    """
+    if request.method == 'POST':
+        current_password = request.form.get('current_password', '')
+        new_password = request.form.get('new_password', '')
+        confirm_password = request.form.get('confirm_password', '')
+
+        if not current_user.check_password(current_password):
+            flash("Verification failed: The current password you entered is incorrect.", "danger")
+            return redirect(url_for('settings.change_password'))
+
+        if len(new_password) < 8:
+            flash("Security requirement: New password must be at least 8 characters long.", "danger")
+            return redirect(url_for('settings.change_password'))
+
+        if new_password != confirm_password:
+            flash("Verification failed: New password and confirmation do not match.", "danger")
+            return redirect(url_for('settings.change_password'))
+
+        if current_password == new_password:
+            flash("Notice: The new password cannot be the same as your current password.", "warning")
+            return redirect(url_for('settings.change_password'))
+
+        current_user.set_password(new_password)
+        db.session.commit()
+        flash("Password successfully updated. Your credentials have been cryptographically re-hashed.", "success")
+        return redirect(url_for('settings.index'))
+
+    return render_template('settings/change_password.html')
+
+
+@settings_bp.route('/users/<int:user_id>/reset-password', methods=['POST'])
+@login_required
+def reset_user_password(user_id):
+    """
+    Allows Admin to reset an operator or staff member's password.
+    """
+    if current_user.role != 'Admin':
+        flash("Permission Denied: Administrator role required to reset credentials.", "danger")
+        return redirect(url_for('settings.user_list'))
+
+    target_user = User.query.get_or_404(user_id)
+    new_password = request.form.get('new_password', '')
+
+    if len(new_password) < 8:
+        flash("Security requirement: New password must be at least 8 characters long.", "danger")
+        return redirect(url_for('settings.user_list'))
+
+    target_user.set_password(new_password)
+    db.session.commit()
+    flash(f"Password for user '{target_user.username}' has been successfully reset.", "success")
+    return redirect(url_for('settings.user_list'))

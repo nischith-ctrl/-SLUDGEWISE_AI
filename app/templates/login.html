@@ -37,7 +37,7 @@
                                 <span class="input-group-text bg-dark-subtle border-secondary border-opacity-25 text-muted">
                                     <i class="bi bi-person"></i>
                                 </span>
-                                <input type="text" class="form-control bg-dark text-white border-secondary border-opacity-25" id="identifier" name="identifier" placeholder="e.g. admin@sludgewise.ai" required autofocus>
+                                <input type="text" class="form-control bg-dark text-white border-secondary border-opacity-25" id="identifier" name="identifier" placeholder="Enter your email or username" required autofocus>
                             </div>
                         </div>
 
@@ -49,7 +49,7 @@
                                 <span class="input-group-text bg-dark-subtle border-secondary border-opacity-25 text-muted">
                                     <i class="bi bi-lock"></i>
                                 </span>
-                                <input type="password" class="form-control bg-dark text-white border-secondary border-opacity-25" id="password" name="password" placeholder="••••••••" required>
+                                <input type="password" class="form-control bg-dark text-white border-secondary border-opacity-25" id="password" name="password" placeholder="Enter your password" required>
                             </div>
                         </div>
 
@@ -62,29 +62,6 @@
                             <i class="bi bi-box-arrow-in-right me-2"></i>Access Control Console
                         </button>
                     </form>
-
-                    <!-- Quick Demo Credentials Box -->
-                    <div class="mt-4 pt-3 border-top border-secondary border-opacity-25">
-                        <div class="text-xxs text-muted text-uppercase fw-bold mb-2 text-center">
-                            <i class="bi bi-shield-lock text-info me-1"></i>System Default Credentials
-                        </div>
-                        <div class="d-grid gap-2">
-                            <button type="button" class="btn btn-sm btn-outline-secondary text-start text-xs text-white d-flex justify-content-between align-items-center" onclick="fillCreds('admin@sludgewise.ai', 'Admin@123')">
-                                <div>
-                                    <span class="badge bg-danger me-1">Admin</span>
-                                    <span class="text-white">admin@sludgewise.ai</span>
-                                </div>
-                                <span class="font-mono text-muted text-xxs">Admin@123</span>
-                            </button>
-                            <button type="button" class="btn btn-sm btn-outline-secondary text-start text-xs text-white d-flex justify-content-between align-items-center" onclick="fillCreds('engineer@sludgewise.ai', 'Engineer@123')">
-                                <div>
-                                    <span class="badge bg-primary me-1">Engineer</span>
-                                    <span class="text-white">engineer@sludgewise.ai</span>
-                                </div>
-                                <span class="font-mono text-muted text-xxs">Engineer@123</span>
-                            </button>
-                        </div>
-                    </div>
                 </div>
 
                 <div class="card-footer bg-darker text-center py-3 border-top border-secondary border-opacity-25">
@@ -96,11 +73,4 @@
         </div>
     </div>
 </div>
-
-<script>
-function fillCreds(ident, pass) {
-    document.getElementById('identifier').value = ident;
-    document.getElementById('password').value = pass;
-}
-</script>
 {% endblock %}

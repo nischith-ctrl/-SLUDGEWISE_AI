@@ -143,9 +143,14 @@
                             <div class="text-xxs text-muted text-truncate">{{ current_user.role }}</div>
                         </div>
                     </div>
-                    <a href="{{ url_for('auth.logout') }}" class="btn btn-sm btn-outline-danger p-1 px-2" title="Log Out">
-                        <i class="bi bi-box-arrow-right"></i>
-                    </a>
+                    <div class="d-flex align-items-center gap-1">
+                        <a href="{{ url_for('settings.change_password') }}" class="btn btn-sm btn-outline-secondary p-1 px-2" title="Change Password / Security">
+                            <i class="bi bi-key"></i>
+                        </a>
+                        <a href="{{ url_for('auth.logout') }}" class="btn btn-sm btn-outline-danger p-1 px-2" title="Log Out">
+                            <i class="bi bi-box-arrow-right"></i>
+                        </a>
+                    </div>
                 </div>
             </div>
         </aside>

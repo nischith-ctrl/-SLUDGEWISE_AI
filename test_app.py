@@ -1513,6 +1513,98 @@ class SludgeWiseMasterTestSuite(unittest.TestCase):
         self.assertEqual(res_excel.mimetype, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
         self.assertTrue(len(res_excel.data) > 4000, "Excel export should contain structured multi-tab workbook")
 
+    def test_production_authentication_and_security_hardening(self):
+        """
+        Comprehensive audit of production authentication:
+        1. Public login page does not expose credentials or default passwords.
+        2. All 4 roles (Admin, Plant Engineer, EHS Officer, Operator) authenticate independently.
+        3. RBAC protections prevent unauthorized access.
+        4. Self-service password change with validation and cryptographic hashing works.
+        """
+        # 1. Login page cleanliness
+        res_login_page = self.client.get('/login')
+        self.assertEqual(res_login_page.status_code, 200)
+        # Verify no hardcoded credentials or demo boxes in HTML
+        self.assertNotIn(b'System Default Credentials', res_login_page.data)
+        self.assertNotIn(b'fillCreds', res_login_page.data)
+        self.assertNotIn(b'Admin@123', res_login_page.data)
+        self.assertNotIn(b'Engineer@123', res_login_page.data)
+
+        # 2. Verify all 4 roles authenticate with independent credentials
+        roles_to_test = [
+            ("admin@sludgewise.ai", "Admin@123", "Admin"),
+            ("engineer@sludgewise.ai", "Engineer@123", "Plant Engineer"),
+            ("ehs@sludgewise.ai", "Ehs@123", "EHS Officer"),
+            ("operator@sludgewise.ai", "Operator@123", "Operator"),
+        ]
+        for email, pwd, role_name in roles_to_test:
+            self.client.get('/logout')
+            res = self.login(email, pwd)
+            self.assertEqual(res.status_code, 200)
+            self.assertIn(role_name.encode(), res.data)
+
+        # 3. Unauthenticated access enforcement
+        self.client.get('/logout')
+        protected_routes = ['/', '/generation/', '/settings/', '/settings/users', '/reports/']
+        for route in protected_routes:
+            res_protected = self.client.get(route, follow_redirects=False)
+            self.assertEqual(res_protected.status_code, 302, f"Route {route} should require login")
+            self.assertIn('/login', res_protected.headers.get('Location', ''))
+
+        # 4. Operator RBAC enforcement (cannot access user administration)
+        self.login("operator@sludgewise.ai", "Operator@123")
+        res_op = self.client.get('/settings/users', follow_redirects=False)
+        self.assertEqual(res_op.status_code, 302)
+
+        # 5. Password change functionality
+        # Case A: Incorrect current password
+        res_bad_curr = self.client.post('/settings/change-password', data={
+            'current_password': 'WrongPassword123',
+            'new_password': 'NewPassword@2026',
+            'confirm_password': 'NewPassword@2026'
+        }, follow_redirects=True)
+        self.assertIn(b'current password you entered is incorrect', res_bad_curr.data)
+
+        # Case B: Password too short (< 8 chars)
+        res_short = self.client.post('/settings/change-password', data={
+            'current_password': 'Operator@123',
+            'new_password': 'short',
+            'confirm_password': 'short'
+        }, follow_redirects=True)
+        self.assertIn(b'must be at least 8 characters long', res_short.data)
+
+        # Case C: Passwords do not match
+        res_mismatch = self.client.post('/settings/change-password', data={
+            'current_password': 'Operator@123',
+            'new_password': 'ValidNewPassword1',
+            'confirm_password': 'ValidNewPassword2'
+        }, follow_redirects=True)
+        self.assertIn(b'do not match', res_mismatch.data)
+
+        # Case D: Successful password change
+        res_ok = self.client.post('/settings/change-password', data={
+            'current_password': 'Operator@123',
+            'new_password': 'UpdatedOperator@2026',
+            'confirm_password': 'UpdatedOperator@2026'
+        }, follow_redirects=True)
+        self.assertIn(b'Password successfully updated', res_ok.data)
+
+        # Verify old password fails and new password works
+        self.client.get('/logout')
+        res_fail_old = self.login("operator@sludgewise.ai", "Operator@123")
+        self.assertIn(b'Invalid credentials', res_fail_old.data)
+
+        res_ok_new = self.login("operator@sludgewise.ai", "UpdatedOperator@2026")
+        self.assertEqual(res_ok_new.status_code, 200)
+
+        # Revert operator password back to original so test state stays clean
+        res_revert = self.client.post('/settings/change-password', data={
+            'current_password': 'UpdatedOperator@2026',
+            'new_password': 'Operator@123',
+            'confirm_password': 'Operator@123'
+        }, follow_redirects=True)
+        self.assertIn(b'Password successfully updated', res_revert.data)
+
 
 if __name__ == '__main__':
     unittest.main()
