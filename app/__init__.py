@@ -70,7 +70,9 @@ def create_app(config_class=Config):
     with app.app_context():
         try:
             db.create_all()
-        except Exception:
-            pass
+            from app.engine.bootstrap import seed_default_accounts_if_empty
+            seed_default_accounts_if_empty()
+        except Exception as e:
+            app.logger.warning(f"Database table verification/bootstrap notice: {e}")
 
     return app
