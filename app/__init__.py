@@ -16,6 +16,12 @@ def create_app(config_class=Config):
     app = Flask(__name__)
     app.config.from_object(config_class)
 
+    # Ensure upload directory exists for production filesystem
+    upload_dir = app.config.get('UPLOAD_FOLDER')
+    if upload_dir:
+        import os
+        os.makedirs(upload_dir, exist_ok=True)
+
     db.init_app(app)
     login_manager.init_app(app)
 
@@ -60,5 +66,11 @@ def create_app(config_class=Config):
             'INDUSTRY_PARTNER': app.config.get('INDUSTRY_PARTNER', 'Industrial ETP Operations'),
             'PROBLEM_STATEMENT': app.config.get('PROBLEM_STATEMENT', 'Industrial Sludge Analysis, Optimisation & Management')
         }
+
+    with app.app_context():
+        try:
+            db.create_all()
+        except Exception:
+            pass
 
     return app
