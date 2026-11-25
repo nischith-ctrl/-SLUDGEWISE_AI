@@ -216,9 +216,9 @@ body.sidebar-mobile-open .sidebar-backdrop {
 }
 
 .sidebar-divider {
-    font-size: 0.65rem;
-    letter-spacing: 0.07em;
-    color: #64748b;
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    color: #94a3b8;
     padding: 0.85rem 0.75rem 0.3rem;
     font-weight: 700;
     text-transform: uppercase;
@@ -332,16 +332,56 @@ main .table td {
     background-color: #f8fafc;
 }
 
-/* Clean Form Controls */
+/* Clean Form Controls & Accordions */
 .form-control, .form-select {
+    background-color: #ffffff;
     border-color: var(--border-strong);
     border-radius: 0.4rem;
     color: var(--text-main);
     font-size: 0.825rem;
 }
 .form-control:focus, .form-select:focus {
+    background-color: #ffffff;
+    color: var(--text-main);
     border-color: var(--brand-primary);
     box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.12);
+}
+main .accordion-button {
+    background-color: #f8fafc !important;
+    color: var(--text-main) !important;
+    box-shadow: none !important;
+}
+main .accordion-button:not(.collapsed) {
+    background-color: #f1f5f9 !important;
+    color: var(--text-main) !important;
+}
+main .form-control.bg-darker,
+main .form-select.bg-darker,
+main .form-control.bg-dark,
+main .form-select.bg-dark {
+    background-color: #ffffff !important;
+    color: var(--text-main) !important;
+    border-color: var(--border-strong) !important;
+}
+main .input-group-text.bg-dark,
+main .input-group-text.bg-darker,
+main .input-group-text.bg-dark-subtle {
+    background-color: #f1f5f9 !important;
+    color: var(--text-secondary) !important;
+    border-color: var(--border-strong) !important;
+}
+main .list-group-item.bg-darker,
+main .list-group-item.bg-dark,
+main .card-footer.bg-dark,
+main .card-footer.bg-darker {
+    background-color: #f8fafc !important;
+    color: var(--text-main) !important;
+    border-color: var(--border-subtle) !important;
+}
+/* Ensure dark hero/banner secondary text stays readable */
+.bg-industrial-dark .text-muted,
+.twin-dark-bar .text-muted {
+    color: #cbd5e1 !important;
 }
 
 /* ---------------- Safe Harmonization for Any Remaining Legacy Classes ---------------- */

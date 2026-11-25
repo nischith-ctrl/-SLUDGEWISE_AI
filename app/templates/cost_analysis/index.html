@@ -37,7 +37,7 @@
         <div class="card-body p-4">
             <form action="{{ url_for('cost_analysis.compare') }}" method="POST" id="costCompareForm">
                 <!-- Facility & Operational Baseline Row -->
-                <div class="row g-3 mb-4 p-3 bg-dark rounded-3 border border-secondary border-opacity-25">
+                <div class="row g-3 mb-4 p-3 bg-light rounded-3 border border-secondary border-opacity-25">
                     <div class="col-12">
                         <h6 class="text-brand fw-bold mb-2">
                             <i class="bi bi-sliders me-2"></i>1. Facility & Sludge Baseline Integration
@@ -45,7 +45,7 @@
                     </div>
                     <div class="col-md-3">
                         <label class="form-label text-xs text-muted fw-bold">Operating Plant / Facility *</label>
-                        <select name="plant_id" id="plant_id" class="form-select form-select-sm bg-darker text-dark border-secondary" required>
+                        <select name="plant_id" id="plant_id" class="form-select form-select-sm bg-white text-dark border-secondary" required>
                             {% for plant in plants %}
                             <option value="{{ plant.id }}" {% if default_plant and plant.id == default_plant.id %}selected{% endif %}>
                                 {{ plant.name }} ({{ plant.industry_type }})
@@ -55,7 +55,7 @@
                     </div>
                     <div class="col-md-3">
                         <label class="form-label text-xs text-muted fw-bold">Sludge Batch (Auto-Fill)</label>
-                        <select name="batch_id" id="batch_id" class="form-select form-select-sm bg-darker text-dark border-secondary">
+                        <select name="batch_id" id="batch_id" class="form-select form-select-sm bg-white text-dark border-secondary">
                             <option value="">-- Manual Input / Plant Baseline --</option>
                             {% for b in batches %}
                             <option value="{{ b.id }}">
@@ -66,7 +66,7 @@
                     </div>
                     <div class="col-md-3">
                         <label class="form-label text-xs text-muted fw-bold">Linked Dewatering Simulation</label>
-                        <select name="simulation_id" id="simulation_id" class="form-select form-select-sm bg-darker text-dark border-secondary">
+                        <select name="simulation_id" id="simulation_id" class="form-select form-select-sm bg-white text-dark border-secondary">
                             <option value="">-- No Linked Simulation --</option>
                             {% for s in simulations %}
                             <option value="{{ s.id }}">
@@ -77,7 +77,7 @@
                     </div>
                     <div class="col-md-3">
                         <label class="form-label text-xs text-muted fw-bold">Analysis Title</label>
-                        <input type="text" name="title" id="title" class="form-control form-control-sm bg-darker text-dark border-secondary"
+                        <input type="text" name="title" id="title" class="form-control form-control-sm bg-white text-dark border-secondary"
                                placeholder="e.g., Filter Press vs Centrifuge vs Screw Press">
                     </div>
 
@@ -86,16 +86,16 @@
                         <label class="form-label text-xs text-muted fw-bold">Daily Wet Sludge Mass (kg/day) *</label>
                         <div class="input-group input-group-sm">
                             <input type="number" step="1.0" min="1" name="daily_wet_sludge_kg" id="daily_wet_sludge_kg" 
-                                   class="form-control bg-darker text-dark border-secondary font-monospace" value="10000" required>
-                            <span class="input-group-text bg-dark border-secondary text-muted">kg/day</span>
+                                   class="form-control bg-white text-dark border-secondary font-monospace" value="10000" required>
+                            <span class="input-group-text bg-light border-secondary text-muted">kg/day</span>
                         </div>
                     </div>
                     <div class="col-md-4">
                         <label class="form-label text-xs text-muted fw-bold">Daily Dry Solids Mass (kg DS/day) *</label>
                         <div class="input-group input-group-sm">
                             <input type="number" step="0.5" min="0.1" name="daily_dry_solids_kg" id="daily_dry_solids_kg" 
-                                   class="form-control bg-darker text-dark border-secondary font-monospace" value="400" required>
-                            <span class="input-group-text bg-dark border-secondary text-muted">kg DS/day</span>
+                                   class="form-control bg-white text-dark border-secondary font-monospace" value="400" required>
+                            <span class="input-group-text bg-light border-secondary text-muted">kg DS/day</span>
                         </div>
                         <div class="text-xxs text-muted mt-1">Example: 10,000 kg sludge @ 4% TS = 400 kg Dry Solids</div>
                     </div>
@@ -103,15 +103,15 @@
                         <label class="form-label text-xs text-muted fw-bold">Annual Operating Days *</label>
                         <div class="input-group input-group-sm">
                             <input type="number" min="50" max="365" name="operating_days_per_year" id="operating_days_per_year" 
-                                   class="form-control bg-darker text-dark border-secondary font-monospace" value="330" required>
-                            <span class="input-group-text bg-dark border-secondary text-muted">days/year</span>
+                                   class="form-control bg-white text-dark border-secondary font-monospace" value="330" required>
+                            <span class="input-group-text bg-light border-secondary text-muted">days/year</span>
                         </div>
                         <div class="text-xxs text-muted mt-1">Standard industrial allowance: 330 days (accounts for shutdowns)</div>
                     </div>
                 </div>
 
                 <!-- Technology Selection Checklist -->
-                <div class="mb-4 p-3 bg-dark rounded-3 border border-secondary border-opacity-25">
+                <div class="mb-4 p-3 bg-light rounded-3 border border-secondary border-opacity-25">
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <h6 class="text-brand fw-bold mb-0">
                             <i class="bi bi-check-square me-2"></i>2. Select Treatment Technologies to Compare (Select 2 or more)
@@ -126,7 +126,7 @@
                         {% set default_selected = ['Filter Press', 'Belt Filter Press', 'Centrifuge', 'Screw Press'] %}
                         {% for tech_name, bmark in benchmarks.items() %}
                         <div class="col-md-3 col-sm-6">
-                            <div class="form-check p-2 rounded bg-darker border border-secondary border-opacity-25 h-100">
+                            <div class="form-check p-2 rounded bg-white border border-secondary border-opacity-25 h-100">
                                 <input class="form-check-input ms-1 tech-checkbox" type="checkbox" name="selected_technologies" 
                                        value="{{ tech_name }}" id="check_{{ loop.index }}" 
                                        {% if tech_name in default_selected %}checked{% endif %}>
@@ -154,15 +154,15 @@
                     <div class="accordion" id="techCostAccordion">
                         {% for tech_name, bmark in benchmarks.items() %}
                         {% set prefix = 'tech_' ~ tech_name ~ '_' %}
-                        <div class="accordion-item bg-darker border border-secondary border-opacity-25 mb-3 rounded tech-cost-card" 
+                        <div class="accordion-item bg-white border border-secondary border-opacity-25 mb-3 rounded tech-cost-card" 
                              id="card_{{ loop.index }}" data-tech="{{ tech_name }}">
                             <h2 class="accordion-header" id="heading_{{ loop.index }}">
-                                <button class="accordion-button bg-dark text-dark fw-bold {% if tech_name not in default_selected %}collapsed{% endif %}" 
+                                <button class="accordion-button bg-light text-dark fw-bold {% if tech_name not in default_selected %}collapsed{% endif %}" 
                                         type="button" data-bs-toggle="collapse" data-bs-target="#collapse_{{ loop.index }}">
                                     <i class="bi bi-gear-fill me-2 text-brand"></i>
                                     <span>{{ tech_name }}</span>
                                     <span class="badge bg-secondary ms-2 text-xxs">{{ bmark.category }}</span>
-                                    <span class="badge bg-dark border border-secondary text-muted ms-auto me-3 text-xxs fill-status-badge">
+                                    <span class="badge bg-light text-secondary border border-secondary  ms-auto me-3 text-xxs fill-status-badge">
                                         Active
                                     </span>
                                 </button>
@@ -304,7 +304,7 @@
                 <div class="row g-3 mb-4">
                     <div class="col-md-8">
                         <label class="form-label text-xs text-muted fw-bold">Engineering Assumptions & Project Notes</label>
-                        <textarea name="notes" id="notes" rows="2" class="form-control form-control-sm bg-darker text-dark border-secondary"
+                        <textarea name="notes" id="notes" rows="2" class="form-control form-control-sm bg-white text-dark border-secondary"
                                   placeholder="e.g. Assumes 330 operational days, power tariff as per State Electricity Board industrial HT tariff schedule."></textarea>
                     </div>
                     <div class="col-md-4 d-flex flex-column justify-content-end">

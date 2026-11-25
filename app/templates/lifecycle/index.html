@@ -39,7 +39,7 @@
 
     <!-- Environmental & Capacity Safety Alerts Banner -->
     {% if capacity_alerts or unresolved_inspections or overdue_areas %}
-    <div class="alert alert-warning border border-warning border-opacity-50 bg-darker text-dark p-3 mb-4 rounded-3 shadow">
+    <div class="alert alert-warning border border-warning border-opacity-50  text-dark p-3 mb-4 rounded-3 shadow">
         <div class="d-flex align-items-start gap-3">
             <i class="bi bi-exclamation-triangle-fill fs-3 text-warning mt-1"></i>
             <div class="flex-grow-1">
@@ -47,7 +47,7 @@
                 <div class="row g-2 text-xs mt-2">
                     {% for a in capacity_alerts %}
                     <div class="col-md-4">
-                        <div class="p-2 bg-dark rounded border border-warning border-opacity-50">
+                        <div class="p-2 bg-light rounded border border-warning border-opacity-50">
                             <strong><i class="bi bi-exclamation-circle text-danger me-1"></i>Capacity Warning:</strong>
                             {{ a.name }} ({{ a.area_code }}) is at <span class="badge bg-danger font-monospace">{{ a.utilization_pct }}%</span> capacity!
                         </div>
@@ -56,7 +56,7 @@
 
                     {% for insp in unresolved_inspections %}
                     <div class="col-md-4">
-                        <div class="p-2 bg-dark rounded border border-danger border-opacity-50">
+                        <div class="p-2 bg-light rounded border border-danger border-opacity-50">
                             <strong><i class="bi bi-shield-exclamation text-danger me-1"></i>Hazard Flag:</strong>
                             {{ insp.storage_area.name }} - {{ insp.severity }} severity:
                             {% if insp.leakage_spillage %}Leakage/Spillage{% elif insp.overflow_risk %}Overflow Risk{% else %}Environmental Flag{% endif %}
@@ -239,7 +239,7 @@
                 <div class="card-body p-0">
                     <div class="list-group list-group-flush">
                         {% for t in transports[:4] %}
-                        <div class="list-group-item bg-darker border-secondary border-opacity-25 p-3">
+                        <div class="list-group-item bg-white border-secondary border-opacity-25 p-3">
                             <div class="d-flex justify-content-between align-items-center mb-1">
                                 <a href="{{ url_for('lifecycle.transport_detail', id=t.id) }}" class="fw-bold text-brand text-xs text-decoration-none font-monospace">
                                     {{ t.tracking_number }}

@@ -35,7 +35,7 @@
                         <div class="row g-3 mb-4 p-3 bg-light rounded border">
                             <div class="col-md-6">
                                 <label class="form-label text-xs text-muted fw-bold">Select Stored Sludge Batch *</label>
-                                <select name="inventory_id" id="inventory_id" class="form-select form-select-sm bg-darker text-dark border-secondary" required>
+                                <select name="inventory_id" id="inventory_id" class="form-select form-select-sm bg-white text-dark border-secondary" required>
                                     <option value="">-- Choose Batch from Storage --</option>
                                     {% for inv in inventories %}
                                     <option value="{{ inv.id }}" data-wet-mass="{{ inv.wet_mass_kg }}" {% if selected_inv_id and inv.id == selected_inv_id %}selected{% endif %}>
@@ -48,8 +48,8 @@
                                 <label class="form-label text-xs text-muted fw-bold">Dispatch Transport Quantity (kg) *</label>
                                 <div class="input-group input-group-sm">
                                     <input type="number" step="10" min="1" name="transport_quantity_kg" id="transport_quantity_kg" 
-                                           class="form-control bg-darker text-dark border-secondary font-monospace" placeholder="e.g. 8500" required>
-                                    <span class="input-group-text bg-dark border-secondary text-muted">kg</span>
+                                           class="form-control bg-white text-dark border-secondary font-monospace" placeholder="e.g. 8500" required>
+                                    <span class="input-group-text bg-light border-secondary text-muted">kg</span>
                                 </div>
                                 <div class="text-xxs text-info mt-1">Must not exceed available inventory wet mass.</div>
                             </div>

@@ -35,7 +35,7 @@
                         <div class="row g-3 mb-4 p-3 bg-light rounded border">
                             <div class="col-md-6">
                                 <label class="form-label text-xs text-muted fw-bold">Storage Area Inspected *</label>
-                                <select name="storage_area_id" class="form-select form-select-sm bg-darker text-dark border-secondary" required>
+                                <select name="storage_area_id" class="form-select form-select-sm bg-white text-dark border-secondary" required>
                                     <option value="">-- Choose Storage Bay --</option>
                                     {% for area in storage_areas %}
                                     <option value="{{ area.id }}" {% if selected_area_id and area.id == selected_area_id %}selected{% endif %}>
@@ -46,12 +46,12 @@
                             </div>
                             <div class="col-md-3">
                                 <label class="form-label text-xs text-muted fw-bold">Inspector Name *</label>
-                                <input type="text" name="inspector_name" class="form-control form-control-sm bg-darker text-dark border-secondary" 
+                                <input type="text" name="inspector_name" class="form-control form-control-sm bg-white text-dark border-secondary" 
                                        value="{{ current_user.full_name }}" required>
                             </div>
                             <div class="col-md-3">
                                 <label class="form-label text-xs text-muted fw-bold">Overall Severity Level *</label>
-                                <select name="severity" class="form-select form-select-sm bg-darker text-dark border-secondary" required>
+                                <select name="severity" class="form-select form-select-sm bg-white text-dark border-secondary" required>
                                     <option value="Low">Low (Routine / Normal)</option>
                                     <option value="Medium">Medium (Attention Required)</option>
                                     <option value="High">High (Immediate Action Required)</option>
@@ -138,7 +138,7 @@
                             <div class="col-md-6">
                                 <div class="p-2 rounded bg-light border border-secondary border-opacity-25">
                                     <label class="form-label text-xs text-dark fw-bold mb-1">Housekeeping Condition *</label>
-                                    <select name="housekeeping_condition" class="form-select form-select-sm bg-darker text-dark border-secondary">
+                                    <select name="housekeeping_condition" class="form-select form-select-sm bg-white text-dark border-secondary">
                                         <option value="Good" selected>Good (Clean access, perimeter tidy)</option>
                                         <option value="Fair">Fair (Minor debris, requires sweeping)</option>
                                         <option value="Poor">Poor (Cluttered, restricted emergency access)</option>

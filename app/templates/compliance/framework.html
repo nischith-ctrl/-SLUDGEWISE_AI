@@ -73,7 +73,7 @@
                         {% if rule.is_site_specific %}
                             <span class="badge bg-info-subtle text-info text-xxs border border-info border-opacity-25">Site-Specific</span>
                         {% else %}
-                            <span class="badge bg-dark border border-secondary text-muted text-xxs">General Reference</span>
+                            <span class="badge bg-light text-secondary border border-secondary  text-xxs">General Reference</span>
                         {% endif %}
                         {% if rule.is_hazardous_only %}
                             <span class="badge bg-danger-subtle text-danger text-xxs border border-danger border-opacity-25">Hazardous Waste Only</span>
@@ -88,7 +88,7 @@
                     </div>
                     {% endif %}
                 </div>
-                <div class="card-footer bg-dark border-secondary border-opacity-25 py-2 text-end">
+                <div class="card-footer bg-light border-secondary border-opacity-25 py-2 text-end">
                     <a href="{{ url_for('compliance.framework_edit', rule_id=rule.id) }}" class="btn btn-outline-brand btn-xs">
                         <i class="bi bi-pencil me-1"></i>Configure / Verify
                     </a>

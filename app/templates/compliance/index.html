@@ -256,13 +256,13 @@
                     <h6 class="mb-0 text-dark fw-bold">
                         <i class="bi bi-clock-history text-brand me-2"></i>Compliance Activity Audit Trail
                     </h6>
-                    <span class="badge bg-dark border text-muted text-xxs">Immutable Log</span>
+                    <span class="badge bg-light text-secondary border  text-xxs">Immutable Log</span>
                 </div>
                 <div class="card-body p-0">
                     <div class="list-group list-group-flush">
                         {% if recent_audits %}
                             {% for log in recent_audits %}
-                            <div class="list-group-item bg-darker border-secondary border-opacity-25 p-3">
+                            <div class="list-group-item bg-white border-secondary border-opacity-25 p-3">
                                 <div class="d-flex justify-content-between align-items-center mb-1">
                                     <span class="fw-bold text-dark text-xs">{{ log.checklist_item.title if log.checklist_item else 'Compliance Task' }}</span>
                                     <span class="badge {% if log.new_status == 'Complete' %}bg-success{% elif log.new_status == 'Requires Review' %}bg-warning text-dark{% else %}bg-secondary{% endif %} text-xxs">

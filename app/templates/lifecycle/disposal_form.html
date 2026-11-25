@@ -35,7 +35,7 @@
                         <div class="row g-3 mb-4 p-3 bg-light rounded border">
                             <div class="col-md-6">
                                 <label class="form-label text-xs text-muted fw-bold">Select Active Transport Consignment</label>
-                                <select name="transport_record_id" id="transport_record_id" class="form-select form-select-sm bg-darker text-dark border-secondary">
+                                <select name="transport_record_id" id="transport_record_id" class="form-select form-select-sm bg-white text-dark border-secondary">
                                     <option value="">-- Direct Batch Disposal (No Linked Transport) --</option>
                                     {% for t in eligible_transports %}
                                     <option value="{{ t.id }}" data-inv-id="{{ t.inventory_id }}" data-dest="{{ t.destination_facility }}" data-auth="{{ t.authorisation_details }}" data-mass="{{ t.transport_quantity_kg }}" {% if selected_trans_id and t.id == selected_trans_id %}selected{% endif %}>
@@ -46,7 +46,7 @@
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label text-xs text-muted fw-bold">Sludge Inventory Batch *</label>
-                                <select name="inventory_id" id="inventory_id" class="form-select form-select-sm bg-darker text-dark border-secondary" required>
+                                <select name="inventory_id" id="inventory_id" class="form-select form-select-sm bg-white text-dark border-secondary" required>
                                     <option value="">-- Choose Batch --</option>
                                     {% for inv in eligible_inventories %}
                                     <option value="{{ inv.id }}" data-mass="{{ inv.wet_mass_kg }}" {% if selected_inv_id and inv.id == selected_inv_id %}selected{% endif %}>
@@ -97,7 +97,7 @@
                                 <div class="input-group input-group-sm">
                                     <input type="number" step="10" min="1" name="quantity_received_kg" id="quantity_received_kg" 
                                            class="form-control font-monospace" required>
-                                    <span class="input-group-text bg-dark border-secondary text-muted">kg</span>
+                                    <span class="input-group-text bg-light border-secondary text-muted">kg</span>
                                 </div>
                             </div>
                             <div class="col-md-4">
