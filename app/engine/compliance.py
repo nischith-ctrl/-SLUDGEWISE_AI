@@ -20,7 +20,8 @@ from datetime import datetime, date, timedelta, timezone
 from app.models import (
     db, ComplianceRule, ComplianceChecklistItem, ComplianceAuditLog,
     Plant, SludgeBatch, LabAnalysis, StorageArea, StorageInspection,
-    TransportRecord, DisposalRecord, UploadedDocument, SystemSetting
+    SludgeInventory, TransportRecord, DisposalRecord, UploadedDocument,
+    SystemSetting, get_system_setting
 )
 
 # Standard Statutory Framework Definitions
@@ -30,7 +31,7 @@ STATUTORY_FRAMEWORKS = [
         'framework': 'HOWM Rules 2016',
         'category': 'Storage and Handling',
         'title': 'Maximum Holding Time in Storage Yards (Rule 8)',
-        'legal_reference': 'Rule 8, Hazardous and Other Wastes (Management & Transboundary Movement) Rules, 2016',
+        'legal_reference': 'Rule 8(1), Hazardous and Other Wastes (Management & Transboundary Movement) Rules, 2016',
         'is_site_specific': False,
         'is_hazardous_only': True,
         'verification_status': 'Verified',
@@ -46,17 +47,17 @@ STATUTORY_FRAMEWORKS = [
         'code': 'RULE-HOWM-16',
         'framework': 'HOWM Rules 2016',
         'category': 'Transportation',
-        'title': 'Form 10 Hazardous Waste Manifest Documentation (Rule 16)',
-        'legal_reference': 'Rule 16(1), Hazardous and Other Wastes Rules, 2016',
+        'title': 'Form 10 Hazardous Waste Manifest Documentation (Rule 19)',
+        'legal_reference': 'Rule 19(1), Hazardous and Other Wastes (Management & Transboundary Movement) Rules, 2016',
         'is_site_specific': False,
         'is_hazardous_only': True,
         'verification_status': 'Verified',
         'description': (
-            'Movement of hazardous waste must be accompanied by a 7-copy manifest in Form 10, signed by sender, '
-            'transporter, and receiver. Copy 1 retained by sender; Copy 2 forwarded to SPCB within 3 days; Copy 6/7 returned after disposal.'
+            'Movement of hazardous waste must be accompanied by a 7-copy manifest in Form 10 under Rule 19(1), signed by sender, '
+            'transporter, and receiver (alongside packaging & labelling under Rules 17–18). Copy 1 retained by sender; Copy 2 forwarded to SPCB; Copy 6/7 returned after disposal.'
         ),
-        'user_configured_requirement': 'Sender must ensure vehicle is fitted with GPS, driven by trained driver holding hazardous cargo certificate, and carries Form 10 and Emergency Response Card (TREMCARD).',
-        'official_reference_document': 'Form 10 Manifest Protocol (CPCB Hazardous Waste Guidelines)'
+        'user_configured_requirement': 'Sender must ensure vehicle is AIS-140 GPS-enabled, driven by trained driver holding hazardous cargo endorsement, and carries Form 10 and Form 8/9 TREMCARD.',
+        'official_reference_document': 'Form 10 Manifest Protocol (Rule 19, HOWM Rules 2016)'
     },
     {
         'code': 'RULE-KSPCB-CONSENT-01',
@@ -236,17 +237,21 @@ def evaluate_compliance_status(plant_id=None):
                 'action_label': 'Upload Certificate'
             })
 
-    # 2. Check Storage Areas for Overdue Inspections & Capacity Hazards
+    # 2. Check Storage Areas for Overdue Inspections, Capacity Hazards & Rule 8 Holding Limits
+    sys_max_days = get_system_setting('MAX_STORAGE_DAYS_LIMIT', 90, int)
+    sys_warn_pct = get_system_setting('STORAGE_CAPACITY_WARNING_PCT', 85.0, float)
+
     storage_areas = StorageArea.query.filter(StorageArea.plant_id.in_(plant_ids), StorageArea.is_active == True).all()
     for area in storage_areas:
+        effective_warn_pct = area.warning_threshold_pct if area.warning_threshold_pct else sys_warn_pct
         # Check capacity
-        if area.is_capacity_warning:
+        if area.is_capacity_warning or area.utilization_pct >= sys_warn_pct:
             alerts.append({
                 'id': f"ALERT-STOR-CAP-{area.id}",
                 'severity': 'High',
                 'category': 'Storage and Handling',
                 'title': f'Storage Capacity Threshold Exceeded in {area.area_code}',
-                'description': f'Current quantity ({area.current_quantity_kg:,.0f} kg) exceeds {area.warning_threshold_pct}% capacity ({area.capacity_kg:,.0f} kg).',
+                'description': f'Current quantity ({area.current_quantity_kg:,.0f} kg) exceeds {min(effective_warn_pct, sys_warn_pct):.0f}% warning limit ({area.capacity_kg:,.0f} kg capacity).',
                 'plant_name': area.plant.name,
                 'action_url': f'/lifecycle/storage/{area.id}',
                 'action_label': 'Review Storage Bay'
@@ -289,6 +294,46 @@ def evaluate_compliance_status(plant_id=None):
                 'action_label': 'Initial Inspection'
             })
 
+    # 2b. Check HOWM Rule 8 Statutory 90-Day Holding Limit on Stored Inventories
+    stored_inventories = SludgeInventory.query.filter(
+        SludgeInventory.plant_id.in_(plant_ids),
+        SludgeInventory.storage_status == 'In Storage'
+    ).all()
+    for inv in stored_inventories:
+        start_dt = None
+        if inv.storage_assignments:
+            earliest_assign = min(inv.storage_assignments, key=lambda a: a.start_date or date.today())
+            start_dt = earliest_assign.start_date
+        if not start_dt and inv.batch and inv.batch.generation_date:
+            start_dt = inv.batch.generation_date
+        if start_dt:
+            holding_days = (date.today() - start_dt).days
+            area_limit = inv.storage_area.max_storage_days_limit if inv.storage_area and inv.storage_area.max_storage_days_limit else sys_max_days
+            limit_days = min(area_limit, sys_max_days) if sys_max_days else area_limit
+            b_code = inv.batch.batch_code if inv.batch else f"INV-{inv.id}"
+            if holding_days > limit_days:
+                alerts.append({
+                    'id': f"ALERT-STOR-HOLD-EXP-{inv.id}",
+                    'severity': 'Critical',
+                    'category': 'Storage and Handling',
+                    'title': f'Statutory {limit_days}-Day Storage Limit Exceeded: {b_code} (Rule 8)',
+                    'description': f'Batch {b_code} has been stored for {holding_days} days (statutory limit: {limit_days} days under HOWM Rule 8). Immediate Form 10 dispatch required.',
+                    'plant_name': inv.plant.name if inv.plant else 'Plant',
+                    'action_url': f'/lifecycle/transport/new?inventory_id={inv.id}',
+                    'action_label': 'Dispatch Immediately'
+                })
+            elif holding_days >= int(limit_days * 0.80):
+                alerts.append({
+                    'id': f"ALERT-STOR-HOLD-WARN-{inv.id}",
+                    'severity': 'High',
+                    'category': 'Storage and Handling',
+                    'title': f'Approaching {limit_days}-Day Storage Limit: {b_code} ({holding_days}d)',
+                    'description': f'Batch {b_code} has been held for {holding_days} of {limit_days} permitted days ({limit_days - holding_days} days remaining).',
+                    'plant_name': inv.plant.name if inv.plant else 'Plant',
+                    'action_url': f'/lifecycle/transport/new?inventory_id={inv.id}',
+                    'action_label': 'Schedule Dispatch'
+                })
+
     # 3. Check Transportation Records for Manifest & Compliance Documents
     transports = TransportRecord.query.join(SludgeBatch).filter(SludgeBatch.plant_id.in_(plant_ids)).all()
     for t in transports:
@@ -304,8 +349,8 @@ def evaluate_compliance_status(plant_id=None):
                 'action_label': 'Attach Manifest'
             })
 
-    # 4. Check Disposals for Missing Certificates & Weighbridge Receipts
-    disposals = DisposalRecord.query.all()
+    # 4. Check Disposals for Missing Certificates & Weighbridge Receipts (scoped by plant_ids)
+    disposals = DisposalRecord.query.join(SludgeInventory).filter(SludgeInventory.plant_id.in_(plant_ids)).all()
     for d in disposals:
         if not d.certificate_filename:
             alerts.append({
@@ -397,6 +442,10 @@ def seed_compliance_framework(plant_id=None):
                 plant_id=plant_id
             )
             db.session.add(rule)
+        elif existing.rule_code == 'RULE-HOWM-16' and 'Rule 16' in (existing.legal_reference or ''):
+            existing.title = rule_data['title']
+            existing.legal_reference = rule_data['legal_reference']
+            existing.description = rule_data['description']
 
     db.session.commit()
 

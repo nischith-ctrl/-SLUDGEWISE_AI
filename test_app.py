@@ -1605,6 +1605,290 @@ class SludgeWiseMasterTestSuite(unittest.TestCase):
         }, follow_redirects=True)
         self.assertIn(b'Password successfully updated', res_revert.data)
 
+    # ---------------- Phase 9: AI Optimizer, Workflow Spine, Exports & HOWM 3-Gate Upgrades ----------------
+    def test_inspection_resolve_route_no_crash(self):
+        """Verifies /lifecycle/inspection/<id>/resolve works cleanly without TypeError."""
+        self.login()
+        with self.app.app_context():
+            area = StorageArea.query.first()
+            insp = record_storage_inspection(
+                storage_area_id=area.id,
+                inspector_name="Unit Test Safety Officer",
+                checklist={'leakage_spillage': True},
+                severity='High',
+                observations='Test bund seep'
+            )
+            insp_id = insp['inspection_id']
+
+        res = self.client.post(f'/lifecycle/inspection/{insp_id}/resolve', data={
+            'resolution_notes': 'Epoxy sealant applied and verified.'
+        }, follow_redirects=True)
+        self.assertEqual(res.status_code, 200)
+        with self.app.app_context():
+            resolved = db.session.get(StorageInspection, insp_id)
+            self.assertEqual(resolved.status, 'Resolved')
+
+    def test_all_12_excel_exports_have_distinct_module_headers(self):
+        """Verifies all 12 Excel report types export module-specific columns rather than falling back to inventory."""
+        import openpyxl
+        expected_first_col = {
+            'generation': 'Log Date',
+            'characterisation': 'Sample Code',
+            'handling': 'Reported Date',
+            'recommendations': 'Evaluation Date',
+            'simulator': 'Simulation Name',
+            'cost_analysis': 'Analysis Title',
+            'inventory': 'Batch Code',
+            'inspections': 'Inspection Date',
+            'transport': 'Tracking Number',
+            'disposal': 'Disposal Certificate Code',
+            'compliance': 'Category',
+            'lifecycle_master': 'Batch Custody Code'
+        }
+        with self.app.app_context():
+            for mod_key, expected_h1 in expected_first_col.items():
+                buf = generate_excel_report(mod_key)
+                wb = openpyxl.load_workbook(buf)
+                ws = wb.active
+                actual_h1 = ws.cell(row=4, column=1).value
+                self.assertEqual(actual_h1, expected_h1, f"Excel module '{mod_key}' had wrong header '{actual_h1}'")
+
+    def test_batch_creation_and_generation_promotion_spine(self):
+        """Verifies direct batch registration and 1-click WastewaterLog -> SludgeBatch + SludgeInventory promotion."""
+        self.login()
+        with self.app.app_context():
+            plant = Plant.query.first()
+            pid = plant.id
+            wlog = WastewaterLog.query.filter_by(plant_id=pid).first()
+            wlog_id = wlog.id
+
+        # 1. Direct batch creation via /lifecycle/batch/create
+        unique_code = f"SPINE-{uuid.uuid4().hex[:5].upper()}"
+        res_create = self.client.post('/lifecycle/batch/create', data={
+            'plant_id': pid,
+            'batch_code': unique_code,
+            'sludge_type': 'Primary Chemical Sludge',
+            'initial_volume_m3': '20.0',
+            'initial_solids_pct': '3.5',
+            'cake_solids_pct': '32.0',
+            'ph': '7.3',
+            'hazardous_class': 'Non-Hazardous (Bio-solids)'
+        }, follow_redirects=True)
+        self.assertEqual(res_create.status_code, 200)
+        with self.app.app_context():
+            created_b = SludgeBatch.query.filter_by(batch_code=unique_code).first()
+            self.assertIsNotNone(created_b)
+            self.assertIsNotNone(created_b.inventory_item)
+            self.assertGreater(created_b.inventory_item.wet_mass_kg, 0)
+
+        # 2. Promote daily generation log via /generation/promote-batch/<id>
+        before_count = 0
+        with self.app.app_context():
+            before_count = SludgeInventory.query.count()
+        res_prom = self.client.post(f'/generation/promote-batch/{wlog_id}', data={
+            'cake_solids_pct': '34.0',
+            'sludge_type': 'Combined Sludge'
+        }, follow_redirects=True)
+        self.assertEqual(res_prom.status_code, 200)
+        with self.app.app_context():
+            self.assertEqual(SludgeInventory.query.count(), before_count + 1)
+
+    def test_ml_polymer_optimizer_and_multistage_trains_and_lab_parser(self):
+        """Verifies scikit-learn GBDT polymer soft-sensor, multi-stage Pareto train optimizer, and NABL parser."""
+        from app.engine.ai_optimizer import (
+            optimize_polymer_conditioning,
+            optimize_treatment_trains,
+            parse_lab_certificate_text,
+            SAMPLE_NABL_CERTIFICATES
+        )
+        # 1. ML Polymer Soft-Sensor
+        poly = optimize_polymer_conditioning({
+            'daily_wet_sludge_kg': 10000.0,
+            'feed_ts_pct': 3.5,
+            'ph': 7.2,
+            'oil_grease_mg_kg': 120.0,
+            'organic_fraction_pct': 50.0,
+            'svi_ml_g': 130.0,
+            'equipment_type': 'Filter Press',
+            'current_polymer_dose_kg_t_ds': 11.5
+        })
+        self.assertGreater(poly['model_metrics']['r2_cake_ds'], 0.85)
+        self.assertLess(poly['optimal']['dose_kg_t_ds'], 11.5)
+        self.assertGreater(poly['annual_savings_inr'], 0.0)
+        self.assertEqual(len(poly['dose_response_curve']['doses']), 27)
+
+        # 2. Multi-Stage Treatment Train Pareto Optimizer
+        trains = optimize_treatment_trains({
+            'daily_wet_sludge_kg': 10000.0,
+            'initial_moisture_pct': 96.5,
+            'available_land_m2': 250.0,
+            'calorific_value_kcal_kg': 2200.0,
+            'has_waste_heat': True
+        })
+        self.assertEqual(len(trains['trains']), 6)
+        self.assertTrue(any(t['is_pareto_optimal'] for t in trains['trains']))
+        for t in trains['trains']:
+            self.assertGreater(t['five_year_npv_inr'], 0)
+
+        # 3. NABL Lab Certificate Parser
+        parsed = parse_lab_certificate_text(SAMPLE_NABL_CERTIFICATES['pharma_hazardous']['raw_text'])
+        self.assertTrue(parsed['success'])
+        self.assertGreaterEqual(parsed['fields_extracted_count'], 16)
+        self.assertEqual(parsed['extracted']['tclp_pass'], 'no')
+        self.assertAlmostEqual(parsed['extracted']['chromium_cr'], 142.0)
+
+        # 4. Web routes & JSON APIs
+        self.login()
+        r_page = self.client.get('/ai-optimizer/')
+        self.assertEqual(r_page.status_code, 200)
+        self.assertIn(b'AI Polymer Conditioning', r_page.data)
+
+        r_api = self.client.post('/ai-optimizer/api/polymer-optimize', json={'daily_wet_sludge_kg': 8000, 'equipment_type': 'Screw Press'})
+        self.assertEqual(r_api.status_code, 200)
+        self.assertIn('optimal', r_api.get_json())
+
+    def test_howm_rule8_90_day_storage_alert_and_three_gate_classification(self):
+        """Verifies HOWM Rule 8 (>90 day) critical holding alert and 3-Gate Schedule I/II/Rule 9 evaluation."""
+        from datetime import timedelta
+        with self.app.app_context():
+            plant = Plant.query.first()
+            area = StorageArea.query.filter_by(plant_id=plant.id).first()
+            old_batch = SludgeBatch(
+                batch_code=f"OLD95-{uuid.uuid4().hex[:4].upper()}",
+                plant_id=plant.id,
+                generation_date=date.today() - timedelta(days=96),
+                sludge_type="Primary Chemical Sludge",
+                initial_volume_m3=10.0,
+                initial_solids_pct=3.5,
+                status="Stored"
+            )
+            db.session.add(old_batch)
+            db.session.flush()
+            old_inv = SludgeInventory(
+                plant_id=plant.id,
+                batch_id=old_batch.id,
+                current_storage_area_id=area.id,
+                wet_mass_kg=1200.0,
+                moisture_pct=70.0,
+                dry_solids_kg=360.0,
+                storage_status="In Storage",
+                disposal_status="Stored"
+            )
+            db.session.add(old_inv)
+            db.session.commit()
+
+            comp = evaluate_compliance_status(plant_id=plant.id)
+            rule8_alerts = [a for a in comp['active_alerts'] if a['id'] == f"ALERT-STOR-HOLD-EXP-{old_inv.id}"]
+            self.assertEqual(len(rule8_alerts), 1)
+            self.assertEqual(rule8_alerts[0]['severity'], 'Critical')
+
+            lab = LabAnalysis.query.first()
+            interp = interpret_characterisation(lab)
+            self.assertIn('three_gate_howm', interp)
+            self.assertIn('gate1_schedule_i', interp['three_gate_howm'])
+            self.assertIn('gate3_rule9_pathway', interp['three_gate_howm'])
+
+    def test_v2_physical_ai_worker_guardian_3d_twin_qr_and_ui_purification(self):
+        """
+        Verifies Plan V2 upgrades:
+        1. Pure-Python ISO-18004 QR SVG + HOWM Rule 19 7-Copy digital manifest on transport view.
+        2. H2S pH-dissociation flashing thermodynamics (acidic pH 5.5 vs lime-dosed pH 8.5).
+        3. Multivariate IsolationForest OCEMS mass-balance guard & HTC/AFR CCTS carbon credits.
+        4. Split Conformal Quantile CI + additive Local Shapley XAI attributions + recalibration API.
+        5. Field Worker Vision & Voice Guardian (/worker-assist/) + Copilot API + Hazard Pinning.
+        6. Verified-Infrastructure 3D Digital Twin (/digital-twin/) + Time-Machine keyframes + What-If API.
+        7. Multi-facility session scoping & removal of legacy 'Phase X' UI badges.
+        """
+        from app.engine.qr_manifest import generate_qr_svg, build_form10_digital_pass
+        from app.engine.predictive_brain import (
+            compute_h2s_confined_space_risk,
+            detect_multivariate_ocems_anomalies,
+            evaluate_circular_valorisation_and_carbon_credits,
+        )
+        from app.engine.ai_optimizer import optimize_polymer_conditioning
+
+        # 1. QR SVG & 7-Copy Form 10
+        svg = generate_qr_svg("CPCB-F10|TRK-2026-001|KG:8500")
+        self.assertIn('<svg', svg)
+        self.assertIn('<rect', svg)
+
+        # 2. H2S pKa1 pH-Dissociation Physics
+        acidic_h2s = compute_h2s_confined_space_risk(ph=5.5, sulphide_mg_kg=48.0, holding_days=8.0, is_enclosed_or_pit=True)
+        alkaline_h2s = compute_h2s_confined_space_risk(ph=8.6, sulphide_mg_kg=48.0, holding_days=8.0, is_enclosed_or_pit=True)
+        self.assertGreater(acidic_h2s['volatile_h2s_fraction_pct'], 90.0)
+        self.assertLess(alkaline_h2s['volatile_h2s_fraction_pct'], 8.0)
+        self.assertGreater(acidic_h2s['disturbed_burst_h2s_ppm'], alkaline_h2s['disturbed_burst_h2s_ppm'] * 10.0)
+
+        # 3. Conformal XAI Additivity
+        poly = optimize_polymer_conditioning({'daily_wet_sludge_kg': 10000.0, 'oil_grease_mg_kg': 290.0, 'ph': 6.1})
+        xai = poly['local_xai_attributions']
+        contrib_sum = sum(c['delta_ds_pct'] for c in xai['contributions'])
+        self.assertAlmostEqual(
+            xai['baseline_median_ds_pct'] + contrib_sum,
+            xai['final_predicted_ds_pct'],
+            delta=0.25
+        )
+
+        # 4. Circular Economy & OCEMS Guard
+        with self.app.app_context():
+            plant = Plant.query.first()
+            ww = WastewaterLog.query.filter_by(plant_id=plant.id).all()
+            ocems = detect_multivariate_ocems_anomalies(ww, plant.industry_type)
+            self.assertIn('ocems_integrity_score_pct', ocems)
+            circ = evaluate_circular_valorisation_and_carbon_credits(420.0, 75.0, 2100.0, 55.0, False)
+            self.assertGreater(circ['india_ccts_carbon_credit_inr_yr'], 0)
+            tr = TransportRecord.query.first()
+            if tr:
+                dpass = build_form10_digital_pass(tr)
+                self.assertEqual(len(dpass['seven_copies']), 7)
+
+        # 5. HTTP Routes: 3D Twin, Worker Guardian, Copilot, Recalibrate, Facility Scope & No Phase Badges
+        self.login()
+
+        r_twin = self.client.get('/digital-twin/')
+        self.assertEqual(r_twin.status_code, 200)
+        self.assertIn(b'Interactive 3D Sludge Management Infrastructure', r_twin.data)
+
+        r_twin_api = self.client.get('/digital-twin/api/state?scenario=monsoon_breach')
+        self.assertEqual(r_twin_api.status_code, 200)
+        twin_json = r_twin_api.get_json()
+        self.assertEqual(len(twin_json['keyframes']), 6)
+        self.assertGreaterEqual(len(twin_json['storage_bays']), 1)
+
+        r_whatif = self.client.post('/digital-twin/api/whatif', json={'prompt': 'Simulate monsoon rain and acidic H2S surge'})
+        self.assertEqual(r_whatif.status_code, 200)
+        self.assertEqual(len(r_whatif.get_json()['keyframes']), 6)
+
+        r_worker = self.client.get('/worker-assist/')
+        self.assertEqual(r_worker.status_code, 200)
+        self.assertIn(b'FIELD WORKER GUARDIAN', r_worker.data)
+
+        r_insp = self.client.post('/worker-assist/api/inspect', json={'preset_key': 'sump_septic_h2s', 'ph': 5.7})
+        self.assertEqual(r_insp.status_code, 200)
+        insp_json = r_insp.get_json()
+        self.assertTrue(insp_json['success'])
+        self.assertIn('optical_biomarkers', insp_json)
+        self.assertIn('worker_voice_hindi', insp_json['ai_vision_guidance'])
+
+        r_pin = self.client.post('/worker-assist/api/pin-hazard', json={'issue_type': 'Test 3D Sump H2S Beacon', 'severity': 'Critical'})
+        self.assertEqual(r_pin.status_code, 200)
+        self.assertTrue(r_pin.get_json()['success'])
+
+        r_cop = self.client.post('/worker-guardian/api/copilot' if False else '/worker-assist/api/copilot', json={'question': 'What is our HOWM Rule 8 storage status?'})
+        self.assertEqual(r_cop.status_code, 200)
+        self.assertTrue(len(r_cop.get_json()['answer']) > 20)
+
+        r_recal = self.client.post('/ai-optimizer/api/recalibrate')
+        self.assertEqual(r_recal.status_code, 200)
+        self.assertTrue(r_recal.get_json()['success'])
+
+        # Verify no leftover 'Phase 4 Engineering Analysis' / 'Phase 6 Lifecycle Tracking' / 'Phase 7 Master Dossier' prompt badges
+        for url in ['/lifecycle/', '/gap-analysis/', '/simulator/compare', '/reports/assessment', '/generation/analysis']:
+            resp = self.client.get(url)
+            self.assertEqual(resp.status_code, 200)
+            for forbidden in [b'Phase 6 Lifecycle', b'Phase 6 Gap', b'Phase 4 Engineering', b'Phase 7 Master', b'Phase 1 Analysis']:
+                self.assertNotIn(forbidden, resp.data, f"Found prompt badge {forbidden} on {url}")
+
 
 if __name__ == '__main__':
     unittest.main()

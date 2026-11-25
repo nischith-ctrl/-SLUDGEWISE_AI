@@ -4,11 +4,12 @@ from datetime import datetime, date
 from werkzeug.utils import secure_filename
 from flask import (
     Blueprint, render_template, request, redirect, url_for, flash, 
-    current_app, send_from_directory
+    current_app, send_from_directory, session
 )
 from flask_login import login_required, current_user
 from app.models import db, Plant, SludgeBatch, LabAnalysis
 from app.engine.diagnostics import REGULATORY_LIMITS, interpret_characterisation
+from app.engine.ai_optimizer import SAMPLE_NABL_CERTIFICATES
 
 characterisation_bp = Blueprint('characterisation', __name__, url_prefix='/characterisation')
 
@@ -22,7 +23,8 @@ def allowed_file(filename):
 @login_required
 def index():
     plants = Plant.query.all()
-    selected_plant_id = request.args.get('plant_id', type=int)
+    raw_pid = request.args.get('plant_id')
+    selected_plant_id = int(raw_pid) if (raw_pid and raw_pid.isdigit()) else (None if raw_pid == '' else session.get('active_plant_id'))
     compliance_filter = request.args.get('compliance')
 
     query = LabAnalysis.query
@@ -178,7 +180,8 @@ def new():
         plants=plants,
         batches=batches,
         default_plant=default_plant,
-        REGULATORY_LIMITS=REGULATORY_LIMITS
+        REGULATORY_LIMITS=REGULATORY_LIMITS,
+        sample_certs=SAMPLE_NABL_CERTIFICATES
     )
 
 @characterisation_bp.route('/<int:id>', methods=['GET'])
@@ -221,5 +224,12 @@ def detail(id):
 @characterisation_bp.route('/report/<path:filename>')
 @login_required
 def view_report(filename):
+    clean_name = secure_filename(filename)
     upload_dir = current_app.config['UPLOAD_FOLDER']
-    return send_from_directory(upload_dir, filename)
+    if os.path.exists(os.path.join(upload_dir, clean_name)):
+        return send_from_directory(upload_dir, clean_name)
+    legacy_dir = current_app.config.get('LEGACY_UPLOAD_FOLDER')
+    if legacy_dir and os.path.exists(os.path.join(legacy_dir, clean_name)):
+        return send_from_directory(legacy_dir, clean_name)
+    flash("Requested certificate file could not be found.", "warning")
+    return redirect(url_for('characterisation.index'))

@@ -37,7 +37,7 @@ from app.models import (
     TreatmentTechnology, RecommendationRecord, SimulationRecord,
     CostAnalysisRecord, StorageArea, StorageInspection, SludgeInventory,
     TransportRecord, DisposalRecord, ComplianceChecklistItem, ComplianceRule,
-    GapAnalysisAssessment, GapAnalysisItem
+    GapAnalysisAssessment, GapAnalysisItem, get_system_setting
 )
 from app.engine.diagnostics import analyze_sludge_generation, interpret_characterisation, REGULATORY_LIMITS
 from app.engine.simulator import compare_all_volume_reduction
@@ -180,13 +180,16 @@ def _build_metadata_banner(plant, report_type, styles, batch=None):
     story.append(Paragraph(title, styles['title']))
     story.append(Spacer(1, 4))
 
+    consent_ref = get_system_setting('KSPCB_CONSENT_REF', 'CTO-HAZ-VERIFIED')
+    zone_ref = get_system_setting('CPCB_ZONE_OFFICE', 'Regional Directorate')
+
     meta_text = (
         f"<b>Operating Facility:</b> {plant.name} ({plant.code}) &nbsp;&bull;&nbsp; "
         f"<b>Industry Sector:</b> {plant.industry_type} &nbsp;&bull;&nbsp; "
         f"<b>Location:</b> {plant.location}<br/>"
         f"<b>ETP Capacity:</b> {plant.capacity_mld} MLD &nbsp;&bull;&nbsp; "
-        f"<b>Report Date:</b> {datetime.now().strftime('%d-%b-%Y %H:%M IST')} &nbsp;&bull;&nbsp; "
-        f"<b>Status:</b> Official Regulatory Audit Output"
+        f"<b>Consent Ref:</b> {consent_ref} ({zone_ref}) &nbsp;&bull;&nbsp; "
+        f"<b>Report Date:</b> {datetime.now().strftime('%d-%b-%Y %H:%M IST')}"
     )
     if batch:
         meta_text += (
@@ -748,6 +751,66 @@ def generate_excel_report(report_type, plant_id=None):
                 a.report_filename or "Pending Upload"
             ])
 
+    elif report_type == 'handling':
+        headers = ["Reported Date", "Unit Operation Stage", "Issue Type", "Severity", "Priority", "Problem Description", "Operational Impact", "Suggested Corrective Actions", "Status", "Reported By"]
+        ws.append([])
+        ws.append(headers)
+
+        issues = HandlingIssue.query.filter_by(plant_id=plant.id).order_by(HandlingIssue.reported_at.desc()).all()
+        for i in issues:
+            ws.append([
+                i.reported_at.strftime("%Y-%m-%d %H:%M") if i.reported_at else "",
+                i.process_stage,
+                i.issue_type,
+                i.severity,
+                i.priority,
+                i.description,
+                i.operational_impact or "",
+                i.suggested_actions or "",
+                i.status,
+                i.reported_by or ""
+            ])
+
+    elif report_type == 'recommendations':
+        headers = ["Evaluation Date", "Sludge Stream", "Feed Solids %", "Target Solids %", "Daily Sludge (kg)", "Top Recommended Technology", "Suitability Score %", "Volume Reduction %", "Conserved Dry Solids (kg)", "Budget Constraint"]
+        ws.append([])
+        ws.append(headers)
+
+        recs = RecommendationRecord.query.filter_by(plant_id=plant.id).order_by(RecommendationRecord.created_at.desc()).all()
+        for r in recs:
+            ws.append([
+                r.created_at.strftime("%Y-%m-%d %H:%M") if r.created_at else "",
+                r.sludge_type,
+                r.current_solids_pct,
+                r.desired_solids_pct,
+                r.daily_sludge_kg,
+                r.top_technology_name,
+                r.top_suitability_score,
+                r.volume_reduction_pct,
+                r.dry_solids_kg,
+                r.budget_category
+            ])
+
+    elif report_type == 'simulator':
+        headers = ["Simulation Name", "Timestamp", "Treatment Method", "Initial Wet Mass (kg)", "Initial Moisture %", "Target Solids %", "Conserved Dry Solids (kg)", "Final Wet Mass (kg)", "Water Removed (kg)", "Mass Reduction %"]
+        ws.append([])
+        ws.append(headers)
+
+        sims = SimulationRecord.query.filter_by(plant_id=plant.id).order_by(SimulationRecord.created_at.desc()).all()
+        for s in sims:
+            ws.append([
+                s.simulation_name,
+                s.created_at.strftime("%Y-%m-%d %H:%M") if s.created_at else "",
+                s.treatment_method,
+                s.initial_wet_mass_kg,
+                s.initial_moisture_pct,
+                s.target_solids_pct,
+                s.dry_solids_kg,
+                s.final_wet_mass_kg,
+                s.water_removed_kg,
+                s.mass_reduction_pct
+            ])
+
     elif report_type == 'cost_analysis':
         headers = ["Analysis Title", "Daily Sludge Mass (kg)", "Operating Days/Year", "Lowest Cost Technology", "Lowest Annual OPEX (₹)", "Lowest 1st-Year Cost (₹)", "Evaluated Technologies", "Notes"]
         ws.append([])
@@ -765,6 +828,67 @@ def generate_excel_report(report_type, plant_id=None):
                 c.lowest_first_year_cost or 0,
                 tech_names,
                 c.notes or ""
+            ])
+
+    elif report_type == 'inspections':
+        headers = ["Inspection Date", "Storage Bay Code", "Bay Name", "Inspector", "Severity", "Leakage/Spillage", "Leachate Accumulation", "Overflow Risk", "Housekeeping", "Status", "Observations"]
+        ws.append([])
+        ws.append(headers)
+
+        inspections = StorageInspection.query.join(StorageArea).filter(StorageArea.plant_id == plant.id).order_by(StorageInspection.inspection_date.desc()).all()
+        for insp in inspections:
+            ws.append([
+                insp.inspection_date.strftime("%Y-%m-%d") if insp.inspection_date else "",
+                insp.storage_area.area_code if insp.storage_area else "",
+                insp.storage_area.name if insp.storage_area else "",
+                insp.inspector_name,
+                insp.severity,
+                "YES" if insp.leakage_spillage else "No",
+                "YES" if insp.leachate_accumulation else "No",
+                "YES" if insp.overflow_risk else "No",
+                insp.housekeeping_condition,
+                insp.status,
+                insp.observations or ""
+            ])
+
+    elif report_type == 'transport':
+        headers = ["Tracking Number", "Batch Code", "Dispatch Date", "Transporter Name", "Vehicle Registration", "Driver Name", "Quantity Dispatched (kg)", "Destination Facility", "SPCB Authorisation", "Manifest Status", "Current Status"]
+        ws.append([])
+        ws.append(headers)
+
+        transports = TransportRecord.query.join(SludgeBatch).filter(SludgeBatch.plant_id == plant.id).order_by(TransportRecord.dispatch_date.desc()).all()
+        for tr in transports:
+            ws.append([
+                tr.tracking_number,
+                tr.batch.batch_code if tr.batch else f"Batch #{tr.batch_id}",
+                tr.dispatch_date.strftime("%Y-%m-%d") if tr.dispatch_date else "",
+                tr.transporter_name,
+                tr.vehicle_registration,
+                tr.driver_name,
+                tr.transport_quantity_kg,
+                tr.destination_facility,
+                tr.authorisation_details,
+                "Attached" if tr.manifest_filename else "Missing",
+                tr.current_status
+            ])
+
+    elif report_type == 'disposal':
+        headers = ["Disposal Certificate Code", "Batch Code", "Receipt Date", "Receiving Facility", "Disposal / Valorization Method", "Quantity Received (kg)", "Facility Authorisation", "Receiving Officer", "Certificate Status"]
+        ws.append([])
+        ws.append(headers)
+
+        disposals = DisposalRecord.query.join(SludgeInventory).filter(SludgeInventory.plant_id == plant.id).order_by(DisposalRecord.receipt_date.desc()).all()
+        for d in disposals:
+            ws.append([
+                d.disposal_code,
+                d.batch.batch_code if d.batch else f"Batch #{d.batch_id}",
+                d.receipt_date.strftime("%Y-%m-%d") if d.receipt_date else "",
+                d.facility_name,
+                d.disposal_method,
+                d.quantity_received_kg,
+                d.facility_authorisation,
+                d.receiving_officer,
+                "Verified" if d.certificate_filename else "Pending"
             ])
 
     elif report_type == 'compliance':
@@ -786,7 +910,31 @@ def generate_excel_report(report_type, plant_id=None):
                 itm.evidence_notes or ""
             ])
 
-    else:  # Default / Inventory / Master
+    elif report_type == 'lifecycle_master':
+        headers = ["Batch Custody Code", "Generation Date", "Sludge Stream", "Initial Volume (m³)", "Initial Solids %", "Hazardous Classification", "Lab Sample", "Storage Bay", "Transport Tracking #", "Disposal Certificate #", "Lifecycle Stage Status"]
+        ws.append([])
+        ws.append(headers)
+
+        batches = SludgeBatch.query.filter_by(plant_id=plant.id).order_by(SludgeBatch.generation_date.desc()).all()
+        for b in batches:
+            inv = b.inventory_item
+            tr_code = inv.transport_records[0].tracking_number if (inv and inv.transport_records) else "Not Dispatched"
+            disp_code = inv.disposal_records[0].disposal_code if (inv and inv.disposal_records) else "Pending"
+            ws.append([
+                b.batch_code,
+                b.generation_date.strftime("%Y-%m-%d") if b.generation_date else "",
+                b.sludge_type,
+                b.initial_volume_m3,
+                b.initial_solids_pct,
+                b.hazardous_class,
+                b.lab_analysis.sample_code if b.lab_analysis else "Pending Lab",
+                inv.storage_area.area_code if (inv and inv.storage_area) else "Unassigned",
+                tr_code,
+                disp_code,
+                b.status
+            ])
+
+    else:  # inventory
         headers = ["Batch Code", "Sludge Stream", "Wet Mass (kg)", "Moisture %", "Dry Solids (kg)", "Current Storage Bay", "Storage Status", "Disposal Status", "Hazardous Class"]
         ws.append([])
         ws.append(headers)
@@ -1034,7 +1182,7 @@ def generate_comprehensive_assessment_pdf(plant_id=None):
 
     # --- Section 8: Volume Reduction Analysis ---
     story.append(Paragraph("8. Sludge Volume Reduction Simulator (Conservation of Dry Solids)", styles['section']))
-    ref_mass = g_stats['total_wet_sludge_kg'] if g_stats['total_wet_sludge_kg'] > 0 else 10000.0
+    ref_mass = round(g_stats['total_wet_sludge_kg'] / g_stats['count'], 1) if g_stats.get('count', 0) > 0 and g_stats['total_wet_sludge_kg'] > 0 else 10000.0
     ref_moist = g_stats['avg_moisture'] if g_stats['avg_moisture'] > 0 else 96.0
     vol_comp = compare_all_volume_reduction(initial_wet_mass_kg=ref_mass, initial_moisture_pct=ref_moist)
     
@@ -1299,7 +1447,9 @@ def generate_comprehensive_assessment_excel(plant_id=None):
     # Sheet 4: Volume Reduction Matrix (Section 8)
     ws4 = wb.create_sheet(title="Volume Reduction Matrix")
     ws4.append(["Technology", "Category", "Target DS %", "Final Wet Mass (kg)", "Water Removed (kg)", "Mass Reduction %", "Daily OpEx (₹)"])
-    ref_mass = gen_analysis['overall_stats']['total_wet_sludge_kg'] or 10000.0
+    g_cnt = gen_analysis['overall_stats'].get('count', 0)
+    g_tot = gen_analysis['overall_stats'].get('total_wet_sludge_kg', 0.0)
+    ref_mass = round(g_tot / g_cnt, 1) if g_cnt > 0 and g_tot > 0 else 10000.0
     ref_moist = gen_analysis['overall_stats']['avg_moisture'] or 96.0
     vol_comp = compare_all_volume_reduction(initial_wet_mass_kg=ref_mass, initial_moisture_pct=ref_moist)
     for itm in vol_comp['technologies']:

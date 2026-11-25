@@ -3,7 +3,7 @@
 {% block title %}{{ area.name }} ({{ area.area_code }}) - Storage Detail - SludgeWise AI{% endblock %}
 
 {% block content %}
-<div class="container-fluid px-4 py-4">
+<div class="py-1">
     <!-- Breadcrumb & Header -->
     <div class="row align-items-center mb-4">
         <div class="col-lg-8">
@@ -14,9 +14,9 @@
                 <span class="text-muted text-xs">/</span>
                 <span class="text-brand text-xs fw-bold">{{ area.area_code }}</span>
             </div>
-            <h3 class="fw-bold mb-1 text-white">{{ area.name }}</h3>
+            <h3 class="fw-bold mb-1 text-dark">{{ area.name }}</h3>
             <p class="text-muted mb-0 small">
-                Facility: <span class="text-white">{{ area.plant.name }}</span> | Location: <span class="text-white">{{ area.location }}</span>
+                Facility: <span class="text-dark">{{ area.plant.name }}</span> | Location: <span class="text-dark">{{ area.location }}</span>
             </p>
         </div>
         <div class="col-lg-4 text-end">
@@ -34,9 +34,9 @@
     <!-- Storage Capacity & Status Banner -->
     <div class="row g-3 mb-4">
         <div class="col-md-3">
-            <div class="card bg-darker border-secondary border-opacity-25 p-3 h-100 shadow">
+            <div class="card border-0 shadow-sm p-3 h-100 shadow">
                 <span class="text-xxs text-muted text-uppercase fw-bold">Current Stored Sludge</span>
-                <div class="fs-4 fw-bold text-white font-monospace mt-1">
+                <div class="fs-4 fw-bold text-dark font-monospace mt-1">
                     {{ "{:,.0f}".format(area.current_quantity_kg) }} <span class="fs-6 text-muted">kg</span>
                 </div>
                 <div class="text-xxs text-muted mt-2">
@@ -45,7 +45,7 @@
             </div>
         </div>
         <div class="col-md-3">
-            <div class="card bg-darker border-secondary border-opacity-25 p-3 h-100 shadow">
+            <div class="card border-0 shadow-sm p-3 h-100 shadow">
                 <span class="text-xxs text-muted text-uppercase fw-bold">Available Space</span>
                 <div class="fs-4 fw-bold text-info font-monospace mt-1">
                     {{ "{:,.0f}".format(area.available_capacity_kg) }} <span class="fs-6 text-muted">kg</span>
@@ -56,7 +56,7 @@
             </div>
         </div>
         <div class="col-md-3">
-            <div class="card bg-darker border-secondary border-opacity-25 p-3 h-100 shadow">
+            <div class="card border-0 shadow-sm p-3 h-100 shadow">
                 <span class="text-xxs text-muted text-uppercase fw-bold">Capacity Utilization</span>
                 <div class="fs-4 fw-bold font-monospace mt-1 {% if area.utilization_pct >= area.warning_threshold_pct %}text-danger{% elif area.utilization_pct >= 70 %}text-warning{% else %}text-brand{% endif %}">
                     {{ area.utilization_pct }}%
@@ -68,7 +68,7 @@
             </div>
         </div>
         <div class="col-md-3">
-            <div class="card bg-darker border-secondary border-opacity-25 p-3 h-100 shadow">
+            <div class="card border-0 shadow-sm p-3 h-100 shadow">
                 <span class="text-xxs text-muted text-uppercase fw-bold">Condition &amp; Operator</span>
                 <div class="mt-1">
                     <span class="badge {% if area.storage_condition == 'Good' %}bg-success-subtle text-success{% elif area.storage_condition == 'Adequate' %}bg-info-subtle text-info{% elif area.storage_condition == 'Requires Maintenance' %}bg-warning-subtle text-warning{% else %}bg-danger-subtle text-danger{% endif %} text-xs">
@@ -76,23 +76,23 @@
                     </span>
                 </div>
                 <div class="text-xxs text-muted mt-2">
-                    Supervisor: <strong class="text-white">{{ area.responsible_operator }}</strong>
+                    Supervisor: <strong class="text-dark">{{ area.responsible_operator }}</strong>
                 </div>
             </div>
         </div>
     </div>
 
     <!-- Active Batches In This Storage Bay -->
-    <div class="card bg-darker border-secondary border-opacity-25 shadow mb-4">
-        <div class="card-header bg-dark border-secondary border-opacity-25 py-3 d-flex justify-content-between align-items-center">
-            <h6 class="mb-0 text-white fw-bold">
+    <div class="card border-0 shadow-sm shadow mb-4">
+        <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+            <h6 class="mb-0 text-dark fw-bold">
                 <i class="bi bi-boxes text-brand me-2"></i>Active Sludge Batches Stored in this Bay
             </h6>
             <span class="badge bg-secondary">{{ active_inventories|length }} Active Batches</span>
         </div>
         <div class="card-body p-0">
             <div class="table-responsive">
-                <table class="table table-dark table-hover mb-0 text-xs align-middle">
+                <table class="table  table-hover mb-0 text-xs align-middle">
                     <thead class="table-light text-dark text-xxs text-uppercase">
                         <tr>
                             <th class="ps-3">Batch Code</th>
@@ -112,7 +112,7 @@
                                 </a>
                             </td>
                             <td>{{ inv.batch.sludge_type if inv.batch else 'N/A' }}</td>
-                            <td class="text-end font-monospace text-white fw-bold">{{ "{:,.1f}".format(inv.wet_mass_kg) }}</td>
+                            <td class="text-end font-monospace text-dark fw-bold">{{ "{:,.1f}".format(inv.wet_mass_kg) }}</td>
                             <td class="text-end font-monospace text-info">{{ "{:,.1f}".format(inv.dry_solids_kg) }}</td>
                             <td>
                                 <span class="badge bg-secondary text-xxs">{{ inv.disposal_status }}</span>
@@ -144,9 +144,9 @@
     </div>
 
     <!-- Safety Inspections History for this Storage Area -->
-    <div class="card bg-darker border-secondary border-opacity-25 shadow">
-        <div class="card-header bg-dark border-secondary border-opacity-25 py-3 d-flex justify-content-between align-items-center">
-            <h6 class="mb-0 text-white fw-bold">
+    <div class="card border-0 shadow-sm shadow">
+        <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+            <h6 class="mb-0 text-dark fw-bold">
                 <i class="bi bi-shield-check text-warning me-2"></i>Safety &amp; Environmental Inspection History
             </h6>
             <a href="{{ url_for('lifecycle.inspection_new') }}?area_id={{ area.id }}" class="btn btn-outline-warning text-dark btn-xs">
@@ -155,7 +155,7 @@
         </div>
         <div class="card-body p-0">
             <div class="table-responsive">
-                <table class="table table-dark table-hover mb-0 text-xs align-middle">
+                <table class="table  table-hover mb-0 text-xs align-middle">
                     <thead class="table-light text-dark text-xxs text-uppercase">
                         <tr>
                             <th class="ps-3">Date</th>
@@ -170,7 +170,7 @@
                     <tbody>
                         {% for insp in inspections %}
                         <tr>
-                            <td class="ps-3 font-monospace text-white">{{ insp.inspection_date.strftime('%d-%b-%Y') }}</td>
+                            <td class="ps-3 font-monospace text-dark">{{ insp.inspection_date.strftime('%d-%b-%Y') }}</td>
                             <td>{{ insp.inspector_name }}</td>
                             <td>
                                 {% if insp.leakage_spillage %}<span class="badge bg-danger text-xxs me-1">Leakage/Spill</span>{% endif %}
@@ -227,7 +227,7 @@
 <!-- Modal: Transfer Sludge -->
 <div class="modal fade" id="transferModal" tabindex="-1">
     <div class="modal-dialog">
-        <div class="modal-content bg-darker text-white border-secondary">
+        <div class="modal-content border-0 shadow-lg">
             <div class="modal-header bg-dark border-secondary">
                 <h5 class="modal-title fw-bold text-brand">Transfer Sludge to Another Storage Bay</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
@@ -237,11 +237,11 @@
                     <input type="hidden" name="inventory_id" id="transfer_inv_id">
                     <div class="mb-3">
                         <label class="text-xs text-muted fw-bold">Selected Batch</label>
-                        <input type="text" id="transfer_batch_code" class="form-control form-control-sm bg-dark text-white border-secondary font-monospace" readonly>
+                        <input type="text" id="transfer_batch_code" class="form-control form-control-sm font-monospace" readonly>
                     </div>
                     <div class="mb-3">
                         <label class="text-xs text-muted fw-bold">Target Storage Bay *</label>
-                        <select name="target_area_id" class="form-select form-select-sm bg-dark text-white border-secondary" required>
+                        <select name="target_area_id" class="form-select form-select-sm" required>
                             <option value="">-- Choose Target Bay --</option>
                             {% for oa in other_areas %}
                             <option value="{{ oa.id }}">
@@ -252,16 +252,16 @@
                     </div>
                     <div class="mb-3">
                         <label class="text-xs text-muted fw-bold">Transfer Quantity (kg) *</label>
-                        <input type="number" step="10" min="1" name="quantity_kg" id="transfer_quantity_kg" class="form-control form-control-sm bg-dark text-white border-secondary font-monospace" required>
+                        <input type="number" step="10" min="1" name="quantity_kg" id="transfer_quantity_kg" class="form-control form-control-sm font-monospace" required>
                     </div>
                     <div class="mb-3">
                         <label class="text-xs text-muted fw-bold">Transfer Reason / Notes</label>
-                        <textarea name="notes" rows="2" class="form-control form-control-sm bg-dark text-white border-secondary" placeholder="e.g. Scheduled bay maintenance or segregation"></textarea>
+                        <textarea name="notes" rows="2" class="form-control form-control-sm" placeholder="e.g. Scheduled bay maintenance or segregation"></textarea>
                     </div>
                 </div>
-                <div class="modal-footer bg-dark border-secondary">
+                <div class="modal-footer bg-light border-top">
                     <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-brand btn-sm text-dark fw-bold">Confirm Transfer</button>
+                    <button type="submit" class="btn btn-brand btn-sm  fw-bold">Confirm Transfer</button>
                 </div>
             </form>
         </div>
@@ -271,7 +271,7 @@
 <!-- Modal: Edit Storage Bay -->
 <div class="modal fade" id="editStorageModal" tabindex="-1">
     <div class="modal-dialog">
-        <div class="modal-content bg-darker text-white border-secondary">
+        <div class="modal-content border-0 shadow-lg">
             <div class="modal-header bg-dark border-secondary">
                 <h5 class="modal-title fw-bold text-info">Edit Storage Bay Details</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
@@ -281,19 +281,19 @@
                     <div class="row g-3">
                         <div class="col-12">
                             <label class="text-xs text-muted fw-bold">Bay Name *</label>
-                            <input type="text" name="name" class="form-control form-control-sm bg-dark text-white border-secondary" value="{{ area.name }}" required>
+                            <input type="text" name="name" class="form-control form-control-sm" value="{{ area.name }}" required>
                         </div>
                         <div class="col-12">
                             <label class="text-xs text-muted fw-bold">Physical Location *</label>
-                            <input type="text" name="location" class="form-control form-control-sm bg-dark text-white border-secondary" value="{{ area.location }}" required>
+                            <input type="text" name="location" class="form-control form-control-sm" value="{{ area.location }}" required>
                         </div>
                         <div class="col-md-6">
                             <label class="text-xs text-muted fw-bold">Storage Capacity (kg) *</label>
-                            <input type="number" step="100" min="100" name="capacity_kg" class="form-control form-control-sm bg-dark text-white border-secondary font-monospace" value="{{ area.capacity_kg }}" required>
+                            <input type="number" step="100" min="100" name="capacity_kg" class="form-control form-control-sm font-monospace" value="{{ area.capacity_kg }}" required>
                         </div>
                         <div class="col-md-6">
                             <label class="text-xs text-muted fw-bold">Storage Condition *</label>
-                            <select name="storage_condition" class="form-select form-select-sm bg-dark text-white border-secondary">
+                            <select name="storage_condition" class="form-select form-select-sm">
                                 <option value="Good" {% if area.storage_condition == 'Good' %}selected{% endif %}>Good</option>
                                 <option value="Adequate" {% if area.storage_condition == 'Adequate' %}selected{% endif %}>Adequate</option>
                                 <option value="Requires Maintenance" {% if area.storage_condition == 'Requires Maintenance' %}selected{% endif %}>Requires Maintenance</option>
@@ -302,15 +302,15 @@
                         </div>
                         <div class="col-md-6">
                             <label class="text-xs text-muted fw-bold">Warning Limit (%)</label>
-                            <input type="number" min="50" max="99" name="warning_threshold_pct" class="form-control form-control-sm bg-dark text-white border-secondary font-monospace" value="{{ area.warning_threshold_pct }}" required>
+                            <input type="number" min="50" max="99" name="warning_threshold_pct" class="form-control form-control-sm font-monospace" value="{{ area.warning_threshold_pct }}" required>
                         </div>
                         <div class="col-md-6">
                             <label class="text-xs text-muted fw-bold">Responsible Operator *</label>
-                            <input type="text" name="responsible_operator" class="form-control form-control-sm bg-dark text-white border-secondary" value="{{ area.responsible_operator }}" required>
+                            <input type="text" name="responsible_operator" class="form-control form-control-sm" value="{{ area.responsible_operator }}" required>
                         </div>
                     </div>
                 </div>
-                <div class="modal-footer bg-dark border-secondary">
+                <div class="modal-footer bg-light border-top">
                     <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-info btn-sm text-dark fw-bold">Save Changes</button>
                 </div>

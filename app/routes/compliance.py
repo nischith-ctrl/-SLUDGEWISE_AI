@@ -4,8 +4,9 @@ Industrial Environmental Protection & SPCB/CPCB Regulatory Management
 """
 
 import os
+import uuid
 from datetime import datetime, date
-from flask import Blueprint, render_template, request, redirect, url_for, flash, current_app, jsonify
+from flask import Blueprint, render_template, request, redirect, url_for, flash, current_app, jsonify, session
 from flask_login import login_required, current_user
 from werkzeug.utils import secure_filename
 
@@ -30,7 +31,8 @@ def index():
     - Upcoming review dates
     - Recent compliance activity audit trail
     """
-    selected_plant_id = request.args.get('plant_id', type=int)
+    raw_pid = request.args.get('plant_id')
+    selected_plant_id = int(raw_pid) if (raw_pid and raw_pid.isdigit()) else (None if raw_pid == '' else session.get('active_plant_id'))
     plants = Plant.query.all()
     
     # Ensure baseline statutory rules exist
@@ -63,7 +65,8 @@ def checklist():
     """
     category_filter = request.args.get('category')
     status_filter = request.args.get('status')
-    plant_id = request.args.get('plant_id', type=int)
+    raw_pid = request.args.get('plant_id')
+    plant_id = int(raw_pid) if (raw_pid and raw_pid.isdigit()) else (None if raw_pid == '' else session.get('active_plant_id'))
 
     query = ComplianceChecklistItem.query
     if category_filter:
@@ -109,9 +112,14 @@ def checklist_update(item_id):
     evidence_file = request.files.get('evidence_file')
     if evidence_file and evidence_file.filename != '':
         filename = secure_filename(evidence_file.filename)
+        ext = filename.rsplit('.', 1)[1].lower() if '.' in filename else ''
+        allowed = current_app.config.get('ALLOWED_EXTENSIONS', {'pdf', 'png', 'jpg', 'jpeg', 'xlsx', 'csv', 'txt'})
+        if ext not in allowed:
+            flash("Invalid evidence file type. Allowed formats: PDF, PNG, JPG, XLSX, CSV, TXT.", "danger")
+            return redirect(request.referrer or url_for('compliance.checklist'))
         upload_folder = current_app.config.get('UPLOAD_FOLDER', os.path.join(current_app.root_path, 'static', 'uploads', 'reports'))
         os.makedirs(upload_folder, exist_ok=True)
-        stored_filename = f"EVID_{int(datetime.now().timestamp())}_{filename}"
+        stored_filename = f"EVID_{uuid.uuid4().hex[:8]}_{filename}"
         file_path = os.path.join(upload_folder, stored_filename)
         evidence_file.save(file_path)
 
@@ -242,6 +250,9 @@ def framework_edit(rule_id):
         return redirect(url_for('compliance.framework_list'))
 
     if request.method == 'POST':
+        if current_user.role not in ['Admin', 'Plant Engineer', 'EHS Officer']:
+            flash("Permission Denied: Only EHS Officers, Plant Engineers, and Admins can update statutory rules.", "danger")
+            return redirect(url_for('compliance.framework_list'))
         rule.verification_status = request.form.get('verification_status', 'Verified')
         rule.user_configured_requirement = request.form.get('user_configured_requirement', '').strip()
         rule.official_reference_document = request.form.get('official_reference_document', '').strip()

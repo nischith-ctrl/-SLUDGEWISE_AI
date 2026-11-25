@@ -1,8 +1,9 @@
 from datetime import datetime, date
-from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify
+from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, session
 from flask_login import login_required, current_user
-from app.models import db, Plant, WastewaterLog
+from app.models import db, Plant, WastewaterLog, StorageArea
 from app.engine.diagnostics import calculate_generation_metrics, analyze_sludge_generation
+from app.engine.lifecycle import create_batch_with_inventory
 
 generation_bp = Blueprint('generation', __name__, url_prefix='/generation')
 
@@ -10,7 +11,8 @@ generation_bp = Blueprint('generation', __name__, url_prefix='/generation')
 @login_required
 def index():
     plants = Plant.query.all()
-    selected_plant_id = request.args.get('plant_id', type=int)
+    raw_pid = request.args.get('plant_id')
+    selected_plant_id = int(raw_pid) if (raw_pid and raw_pid.isdigit()) else (None if raw_pid == '' else session.get('active_plant_id'))
     start_date_str = request.args.get('start_date')
     end_date_str = request.args.get('end_date')
 
@@ -61,7 +63,8 @@ def index():
 @login_required
 def analysis_view():
     plants = Plant.query.all()
-    selected_plant_id = request.args.get('plant_id', type=int)
+    raw_pid = request.args.get('plant_id')
+    selected_plant_id = int(raw_pid) if (raw_pid and raw_pid.isdigit()) else (None if raw_pid == '' else session.get('active_plant_id'))
     custom_threshold = request.args.get('threshold', type=float)
 
     query = WastewaterLog.query
@@ -197,3 +200,43 @@ def compute_api():
         data.get('moisture_pct')
     )
     return jsonify(metrics)
+
+
+@generation_bp.route('/promote-batch/<int:id>', methods=['POST'])
+@login_required
+def promote_to_batch(id):
+    """Promotes a daily WastewaterLog into a tracked SludgeBatch + DewateringLog + SludgeInventory."""
+    log = db.session.get(WastewaterLog, id)
+    if not log:
+        flash("Wastewater generation log not found.", "danger")
+        return redirect(url_for('generation.index'))
+
+    init_solids_pct = round(max(0.5, 100.0 - (log.moisture_pct or 96.5)), 2)
+    cake_solids_pct = float(request.form.get('cake_solids_pct', 32.0) or 32.0)
+    sludge_type = request.form.get('sludge_type', 'Primary Chemical Sludge')
+    est_vol_m3 = round(max(0.5, log.wet_sludge_kg / 1020.0), 2)
+
+    # Pick an active storage bay for this plant with enough free capacity if available
+    target_bay = StorageArea.query.filter_by(plant_id=log.plant_id, is_active=True).first()
+    est_cake_kg = log.dry_solids_kg / (cake_solids_pct / 100.0)
+    bay_id = target_bay.id if (target_bay and target_bay.available_capacity_kg >= est_cake_kg) else None
+
+    res = create_batch_with_inventory(
+        plant_id=log.plant_id,
+        sludge_type=sludge_type,
+        initial_volume_m3=est_vol_m3,
+        initial_solids_pct=init_solids_pct,
+        cake_solids_pct=cake_solids_pct,
+        storage_area_id=bay_id,
+        operator_name=current_user.full_name,
+        generation_date=log.log_date,
+        notes=f"Promoted from Wastewater Generation Log #{log.id} ({log.log_date})"
+    )
+
+    if 'error' in res:
+        flash(res['error'], "danger")
+        return redirect(url_for('generation.index'))
+
+    flash(res['message'], "success")
+    return redirect(url_for('lifecycle.batch_lifecycle', batch_id=res['batch_id']))
+

@@ -805,7 +805,7 @@ def seed_database():
             location="North Perimeter ETP Block",
             storage_type="Covered Hazardous Shed",
             capacity_kg=60000.0,
-            current_quantity_kg=18500.0,
+            current_quantity_kg=10000.0,
             storage_condition="Good",
             responsible_operator="Mahesh Solanki",
             warning_threshold_pct=85.0,
@@ -818,7 +818,7 @@ def seed_database():
             location="South-East Drying Beds",
             storage_type="Concrete Drying Bed",
             capacity_kg=40000.0,
-            current_quantity_kg=8000.0,
+            current_quantity_kg=0.0,
             storage_condition="Good",
             responsible_operator="Dinesh Rathod",
             warning_threshold_pct=80.0,
@@ -831,33 +831,46 @@ def seed_database():
             location="Central CETP Waste Storage Yard",
             storage_type="Covered Hazardous Shed",
             capacity_kg=50000.0,
-            current_quantity_kg=24000.0,
+            current_quantity_kg=12000.0,
             storage_condition="Requires Maintenance",
             responsible_operator="Vikas Varma",
             warning_threshold_pct=85.0,
             max_storage_days_limit=90
         )
-        db.session.add_all([sa1, sa2, sa3])
+        sa4 = StorageArea(
+            plant_id=dairy_plant.id,
+            area_code="SA-GPD-BIO01",
+            name="Covered Bio-Solids Composting Yard",
+            location="East Agro Block, Baramati MIDC",
+            storage_type="Concrete Drying Bed",
+            capacity_kg=30000.0,
+            current_quantity_kg=8000.0,
+            storage_condition="Good",
+            responsible_operator="Sanjay Mane",
+            warning_threshold_pct=85.0,
+            max_storage_days_limit=60
+        )
+        db.session.add_all([sa1, sa2, sa3, sa4])
         db.session.flush()
 
         inv1 = SludgeInventory(
             plant_id=primary_plant.id,
             batch_id=b1.id,
             current_storage_area_id=sa1.id,
-            wet_mass_kg=18500.0,
-            moisture_pct=65.0,
-            dry_solids_kg=6475.0,
-            storage_status='In Storage',
-            disposal_status='Delivered to Facility',
+            wet_mass_kg=8500.0,
+            moisture_pct=65.5,
+            dry_solids_kg=2932.5,
+            storage_status='Disposed',
+            disposal_status='Disposed via Cement Kiln Co-processing (AFR)',
             last_updated=datetime.now()
         )
         inv2 = SludgeInventory(
             plant_id=pharma_plant.id,
             batch_id=b2.id,
             current_storage_area_id=sa3.id,
-            wet_mass_kg=24000.0,
-            moisture_pct=72.0,
-            dry_solids_kg=6720.0,
+            wet_mass_kg=12000.0,
+            moisture_pct=73.2,
+            dry_solids_kg=3216.0,
             storage_status='Dispatched',
             disposal_status='In Transit',
             last_updated=datetime.now()
@@ -865,22 +878,33 @@ def seed_database():
         inv3 = SludgeInventory(
             plant_id=dairy_plant.id,
             batch_id=b3.id,
-            current_storage_area_id=sa2.id,
+            current_storage_area_id=sa4.id,
             wet_mass_kg=8000.0,
-            moisture_pct=76.0,
-            dry_solids_kg=1920.0,
+            moisture_pct=77.5,
+            dry_solids_kg=1800.0,
             storage_status='In Storage',
             disposal_status='Stored',
             last_updated=datetime.now()
         )
-        db.session.add_all([inv1, inv2, inv3])
+        inv4 = SludgeInventory(
+            plant_id=primary_plant.id,
+            batch_id=b4.id,
+            current_storage_area_id=sa1.id,
+            wet_mass_kg=10000.0,
+            moisture_pct=80.0,
+            dry_solids_kg=2000.0,
+            storage_status='In Storage',
+            disposal_status='Stored',
+            last_updated=datetime.now()
+        )
+        db.session.add_all([inv1, inv2, inv3, inv4])
         db.session.flush()
 
         assign1 = StorageAssignment(
             inventory_id=inv1.id,
             storage_area_id=sa1.id,
             action_type="Initial Storage",
-            quantity_kg=18500.0,
+            quantity_kg=8500.0,
             start_date=date.today() - timedelta(days=5),
             operator_name="Mahesh Solanki",
             notes="Initial cake storage post-filter press cycle"
@@ -889,21 +913,30 @@ def seed_database():
             inventory_id=inv2.id,
             storage_area_id=sa3.id,
             action_type="Initial Storage",
-            quantity_kg=24000.0,
+            quantity_kg=12000.0,
             start_date=date.today() - timedelta(days=3),
             operator_name="Vikas Varma",
             notes="Toxic API sludge sealed in containment bay"
         )
         assign3 = StorageAssignment(
             inventory_id=inv3.id,
-            storage_area_id=sa2.id,
+            storage_area_id=sa4.id,
             action_type="Initial Storage",
             quantity_kg=8000.0,
             start_date=date.today() - timedelta(days=2),
-            operator_name="Dinesh Rathod",
-            notes="Dairy biological sludge spread on drying bed"
+            operator_name="Sanjay Mane",
+            notes="Dairy biological biosolids staged at Baramati composting bay"
         )
-        db.session.add_all([assign1, assign2, assign3])
+        assign4 = StorageAssignment(
+            inventory_id=inv4.id,
+            storage_area_id=sa1.id,
+            action_type="Initial Storage",
+            quantity_kg=10000.0,
+            start_date=date.today(),
+            operator_name="Mahesh Solanki",
+            notes="DAF float cake staged in Bay 1 pending TCLP clearance"
+        )
+        db.session.add_all([assign1, assign2, assign3, assign4])
 
         insp1 = StorageInspection(
             storage_area_id=sa1.id,
@@ -1062,10 +1095,10 @@ def seed_database():
                 remarks='Full TCLP heavy metals panel completed by Central Analytical Laboratory. Report uploaded.',
                 evidence_notes='MoEF&CC Recognized Lab Certificate #LAB-2026-0311 attached.'
             )
-            # Item 2: Storage Bay -> In Progress
+            # Item 2: Storage Bay -> Requires Review
             update_checklist_item(
                 c_items[1].id,
-                status='In Progress',
+                status='Requires Review',
                 user_name='Ramesh Patel (Plant Engineer)',
                 remarks='Leachate sump sensor calibration underway. Impermeable lining verified.',
                 evidence_notes='Berm bunding depth 300mm inspected.'

@@ -3,7 +3,7 @@
 {% block title %}Disposal Certificate #{{ disposal.disposal_code }} - SludgeWise AI{% endblock %}
 
 {% block content %}
-<div class="container-fluid px-4 py-4">
+<div class="py-1">
     <!-- Breadcrumb & Header -->
     <div class="row align-items-center mb-4">
         <div class="col-lg-8">
@@ -14,7 +14,7 @@
                 <span class="text-muted text-xs">/</span>
                 <span class="text-success text-xs fw-bold font-monospace">{{ disposal.disposal_code }}</span>
             </div>
-            <h3 class="fw-bold mb-1 text-white d-flex align-items-center gap-2">
+            <h3 class="fw-bold mb-1 text-dark d-flex align-items-center gap-2">
                 Certified Disposal Certificate #{{ disposal.disposal_code }}
                 <span class="badge bg-success text-dark text-xs">
                     <i class="bi bi-patch-check-fill me-1"></i>Confirmed &amp; Closed
@@ -22,8 +22,8 @@
             </h3>
             <p class="text-muted mb-0 small">
                 Batch: <a href="{{ url_for('lifecycle.batch_lifecycle', batch_id=disposal.batch_id) }}" class="text-brand font-monospace text-decoration-none">{{ disposal.batch.batch_code if disposal.batch else disposal.batch_id }}</a> | 
-                Facility: <span class="text-white">{{ disposal.facility_name }}</span> | 
-                Receipt Date: <span class="text-white">{{ disposal.receipt_date.strftime('%d-%b-%Y') }}</span>
+                Facility: <span class="text-dark">{{ disposal.facility_name }}</span> | 
+                Receipt Date: <span class="text-dark">{{ disposal.receipt_date.strftime('%d-%b-%Y') }}</span>
             </p>
         </div>
         <div class="col-lg-4 text-end">
@@ -34,49 +34,49 @@
     </div>
 
     <!-- Certificate Card -->
-    <div class="card bg-darker border-success border-opacity-50 shadow-lg mb-4">
+    <div class="card border-0 shadow-sm border-success border-opacity-50 shadow-lg mb-4">
         <div class="card-header bg-dark border-success border-opacity-25 py-3 d-flex justify-content-between align-items-center">
             <div class="d-flex align-items-center gap-2">
                 <i class="bi bi-patch-check-fill text-success fs-4"></i>
                 <div>
-                    <h6 class="mb-0 text-white fw-bold">Official Safe Disposal &amp; Valorization Record</h6>
+                    <h6 class="mb-0 text-dark fw-bold">Official Safe Disposal &amp; Valorization Record</h6>
                     <span class="text-xxs text-muted">Authorised under Hazardous &amp; Other Wastes (Management &amp; Transboundary Movement) Rules</span>
                 </div>
             </div>
-            <span class="badge bg-dark border border-secondary text-light font-monospace text-xs">
+            <span class="badge bg-light border text-dark font-monospace text-xs">
                 Ref: {{ disposal.facility_authorisation }}
             </span>
         </div>
         <div class="card-body p-4">
             <div class="row g-4 mb-4">
                 <div class="col-md-4">
-                    <div class="p-3 bg-dark rounded border border-secondary border-opacity-25">
+                    <div class="p-3 bg-light rounded border">
                         <span class="text-xxs text-muted text-uppercase fw-bold">Disposal / Treatment Route</span>
                         <div class="fs-5 fw-bold text-success mt-1">{{ disposal.disposal_method }}</div>
                         <div class="text-xxs text-muted mt-2">Environmentally sound management</div>
                     </div>
                 </div>
                 <div class="col-md-4">
-                    <div class="p-3 bg-dark rounded border border-secondary border-opacity-25">
+                    <div class="p-3 bg-light rounded border">
                         <span class="text-xxs text-muted text-uppercase fw-bold">Quantity Received &amp; Weighed</span>
-                        <div class="fs-4 fw-bold text-white font-monospace mt-1">
+                        <div class="fs-4 fw-bold text-dark font-monospace mt-1">
                             {{ "{:,.1f}".format(disposal.quantity_received_kg) }} <span class="fs-6 text-muted">kg</span>
                         </div>
                         <div class="text-xxs text-muted mt-2">Verified against weighbridge gross tare</div>
                     </div>
                 </div>
                 <div class="col-md-4">
-                    <div class="p-3 bg-dark rounded border border-secondary border-opacity-25">
+                    <div class="p-3 bg-light rounded border">
                         <span class="text-xxs text-muted text-uppercase fw-bold">Receiving Verification Officer</span>
-                        <div class="fs-5 fw-bold text-white mt-1">{{ disposal.receiving_officer }}</div>
+                        <div class="fs-5 fw-bold text-dark mt-1">{{ disposal.receiving_officer }}</div>
                         <div class="text-xxs text-muted mt-2 font-monospace">Date: {{ disposal.receipt_date.strftime('%d-%b-%Y') }}</div>
                     </div>
                 </div>
             </div>
 
             <!-- Facility Details -->
-            <div class="p-3 bg-dark rounded border border-secondary border-opacity-25 mb-4">
-                <h6 class="text-white fw-bold text-xs text-uppercase mb-2">Authorised Facility Verification</h6>
+            <div class="p-3 bg-light rounded border mb-4">
+                <h6 class="text-dark fw-bold text-xs text-uppercase mb-2">Authorised Facility Verification</h6>
                 <div class="row g-2 text-xs">
                     <div class="col-md-6">
                         <strong>Facility Name:</strong> {{ disposal.facility_name }}<br>
@@ -95,15 +95,15 @@
             </div>
 
             <!-- Uploaded Documents -->
-            <h6 class="text-white fw-bold text-xs text-uppercase mb-3">Audit Documentation</h6>
+            <h6 class="text-dark fw-bold text-xs text-uppercase mb-3">Audit Documentation</h6>
             <div class="row g-3">
                 {% if disposal.weighbridge_slip_filename %}
                 <div class="col-md-6">
-                    <div class="p-3 bg-dark rounded border border-secondary border-opacity-25 d-flex justify-content-between align-items-center">
+                    <div class="p-3 bg-light rounded border d-flex justify-content-between align-items-center">
                         <div class="d-flex align-items-center gap-2">
                             <i class="bi bi-receipt fs-4 text-brand"></i>
                             <div>
-                                <div class="text-xs fw-bold text-white">Weighbridge Gross &amp; Tare Slip</div>
+                                <div class="text-xs fw-bold text-dark">Weighbridge Gross &amp; Tare Slip</div>
                                 <div class="text-xxs text-muted font-monospace">{{ disposal.weighbridge_slip_filename }}</div>
                             </div>
                         </div>
@@ -116,11 +116,11 @@
 
                 {% if disposal.certificate_filename %}
                 <div class="col-md-6">
-                    <div class="p-3 bg-dark rounded border border-secondary border-opacity-25 d-flex justify-content-between align-items-center">
+                    <div class="p-3 bg-light rounded border d-flex justify-content-between align-items-center">
                         <div class="d-flex align-items-center gap-2">
                             <i class="bi bi-file-earmark-check fs-4 text-success"></i>
                             <div>
-                                <div class="text-xs fw-bold text-white">Final Disposal Certificate</div>
+                                <div class="text-xs fw-bold text-dark">Final Disposal Certificate</div>
                                 <div class="text-xxs text-muted font-monospace">{{ disposal.certificate_filename }}</div>
                             </div>
                         </div>

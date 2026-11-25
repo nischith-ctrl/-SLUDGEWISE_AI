@@ -907,6 +907,23 @@ class SystemSetting(db.Model):
         return f'<SystemSetting {self.setting_key}={self.setting_value}>'
 
 
+def get_system_setting(key, default=None, cast=str):
+    """Safely retrieves a configured SystemSetting value with fallback default."""
+    try:
+        rec = SystemSetting.query.filter_by(setting_key=key).first()
+        if rec and rec.setting_value is not None and str(rec.setting_value).strip() != '':
+            raw = str(rec.setting_value).strip()
+            if cast is float:
+                return float(raw)
+            if cast is int:
+                return int(float(raw))
+            return cast(raw)
+    except Exception:
+        pass
+    return default
+
+
+
 # ---------------- Sludge Management Gap Analysis Models ----------------
 
 class GapAnalysisAssessment(db.Model):

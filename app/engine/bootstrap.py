@@ -9,7 +9,7 @@ from datetime import datetime, date, timedelta, timezone
 import os
 from app.models import (
     db, User, Plant, TreatmentTechnology, StorageArea, SludgeBatch,
-    WastewaterLog, LabAnalysis, HandlingIssue,
+    SludgeInventory, StorageAssignment, WastewaterLog, LabAnalysis, HandlingIssue,
     ComplianceRule, GapAnalysisAssessment
 )
 from app.engine.recommendations import TREATMENT_TECHNOLOGIES_CATALOG
@@ -281,6 +281,53 @@ def seed_default_accounts_if_empty():
                 reported_at=datetime.now(timezone.utc) - timedelta(hours=6)
             )
             db.session.add(issue1)
+            db.session.flush()
+
+            # 10. Baseline Sludge Inventory & Storage Assignment so Custody Yard works immediately
+            if SludgeInventory.query.count() == 0:
+                sa_primary = StorageArea.query.filter_by(plant_id=primary_plant.id).first()
+                b2 = SludgeBatch(
+                    batch_code="IND-2026-B084",
+                    plant_id=primary_plant.id,
+                    generation_date=today - timedelta(days=1),
+                    sludge_type="Combined Sludge",
+                    initial_volume_m3=38.0,
+                    initial_solids_pct=3.5,
+                    initial_tss_mg_l=35000.0,
+                    ph=7.3,
+                    status="Stored",
+                    hazardous_class="Non-Hazardous (Bio-solids)",
+                    notes="Filter press cake stored in Bay 1 awaiting AFR co-processing dispatch."
+                )
+                db.session.add(b2)
+                db.session.flush()
+
+                inv_boot = SludgeInventory(
+                    plant_id=primary_plant.id,
+                    batch_id=b2.id,
+                    current_storage_area_id=sa_primary.id if sa_primary else None,
+                    wet_mass_kg=4200.0,
+                    moisture_pct=68.0,
+                    dry_solids_kg=1344.0,
+                    storage_status="In Storage",
+                    disposal_status="Stored"
+                )
+                db.session.add(inv_boot)
+                db.session.flush()
+
+                if sa_primary:
+                    sa_primary.current_quantity_kg = 4200.0
+                    assign_boot = StorageAssignment(
+                        inventory_id=inv_boot.id,
+                        storage_area_id=sa_primary.id,
+                        action_type="Initial Storage",
+                        quantity_kg=4200.0,
+                        start_date=today - timedelta(days=1),
+                        operator_name="Mahesh Solanki",
+                        notes="Initial filter press cake transfer into Bay 1."
+                    )
+                    db.session.add(assign_boot)
+
             db.session.commit()
 
         return True  # Bootstrap successfully completed

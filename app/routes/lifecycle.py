@@ -5,7 +5,7 @@ from datetime import datetime, date, timedelta, timezone
 from werkzeug.utils import secure_filename
 from flask import (
     Blueprint, render_template, request, redirect, url_for, flash, 
-    jsonify, current_app, send_from_directory, send_file
+    jsonify, current_app, send_from_directory, send_file, session
 )
 from flask_login import login_required, current_user
 import openpyxl
@@ -24,6 +24,7 @@ from app.engine.lifecycle import (
     update_transport_status,
     record_final_disposal_confirmation,
     get_batch_lifecycle_timeline,
+    create_batch_with_inventory,
     DISPOSAL_METHODS,
     STORAGE_TYPES,
     VALID_TRANSPORT_TRANSITIONS
@@ -84,11 +85,27 @@ def save_uploaded_file(file_obj, doc_type, batch_id=None, inspection_id=None, tr
 @login_required
 def index():
     plants = Plant.query.all()
-    storage_areas = StorageArea.query.order_by(StorageArea.area_code).all()
-    inventories = SludgeInventory.query.all()
-    transports = TransportRecord.query.order_by(TransportRecord.dispatch_date.desc()).all()
-    disposals = DisposalRecord.query.order_by(DisposalRecord.receipt_date.desc()).all()
-    inspections = StorageInspection.query.order_by(StorageInspection.inspection_date.desc()).all()
+    raw_pid = request.args.get('plant_id')
+    active_pid = int(raw_pid) if (raw_pid and raw_pid.isdigit()) else (None if raw_pid == '' else session.get('active_plant_id'))
+
+    sa_q = StorageArea.query
+    inv_q = SludgeInventory.query
+    tr_q = TransportRecord.query.join(SludgeBatch)
+    disp_q = DisposalRecord.query.join(SludgeBatch)
+    insp_q = StorageInspection.query.join(StorageArea)
+
+    if active_pid:
+        sa_q = sa_q.filter(StorageArea.plant_id == active_pid)
+        inv_q = inv_q.filter(SludgeInventory.plant_id == active_pid)
+        tr_q = tr_q.filter(SludgeBatch.plant_id == active_pid)
+        disp_q = disp_q.filter(SludgeBatch.plant_id == active_pid)
+        insp_q = insp_q.filter(StorageArea.plant_id == active_pid)
+
+    storage_areas = sa_q.order_by(StorageArea.area_code).all()
+    inventories = inv_q.all()
+    transports = tr_q.order_by(TransportRecord.dispatch_date.desc()).all()
+    disposals = disp_q.order_by(DisposalRecord.receipt_date.desc()).all()
+    inspections = insp_q.order_by(StorageInspection.inspection_date.desc()).all()
 
     # Storage metrics
     total_capacity = sum(a.capacity_kg for a in storage_areas)
@@ -140,7 +157,8 @@ def index():
 @login_required
 def storage_list():
     plants = Plant.query.all()
-    selected_plant_id = request.args.get('plant_id', type=int)
+    raw_pid = request.args.get('plant_id')
+    selected_plant_id = int(raw_pid) if (raw_pid and raw_pid.isdigit()) else (None if raw_pid == '' else session.get('active_plant_id'))
     
     query = StorageArea.query
     if selected_plant_id:
@@ -385,7 +403,7 @@ def inspection_new():
 
 @lifecycle_bp.route('/inspection/<int:id>/resolve', methods=['POST'])
 @login_required
-def inspection_resolve():
+def inspection_resolve(id):
     inspection = db.session.get(StorageInspection, id)
     if not inspection:
         flash("Inspection not found.", "danger")
@@ -416,6 +434,52 @@ def inspection_resolve():
 
 # ---------------- 4. Sludge Inventory Management ----------------
 
+@lifecycle_bp.route('/batch/create', methods=['POST'])
+@login_required
+def batch_create():
+    """Registers a new SludgeBatch + DewateringLog + SludgeInventory + optional StorageAssignment."""
+    try:
+        plant_id = int(request.form.get('plant_id') or (current_user.plant_id or Plant.query.first().id))
+        sludge_type = request.form.get('sludge_type', 'Primary Chemical Sludge').strip()
+        initial_volume_m3 = float(request.form.get('initial_volume_m3', 25.0))
+        initial_solids_pct = float(request.form.get('initial_solids_pct', 3.5))
+        cake_solids_pct = float(request.form.get('cake_solids_pct', 32.0))
+        ph = float(request.form.get('ph', 7.2))
+        hazardous_class = request.form.get('hazardous_class', 'Under Evaluation').strip()
+        equipment_type = request.form.get('equipment_type', 'Plate & Frame Filter Press').strip()
+        batch_code = request.form.get('batch_code', '').strip() or None
+        notes = request.form.get('notes', '').strip() or None
+        area_raw = request.form.get('storage_area_id')
+        storage_area_id = int(area_raw) if area_raw and str(area_raw).strip() != '' else None
+        wet_mass_raw = request.form.get('wet_cake_mass_kg')
+        wet_cake_mass_kg = float(wet_mass_raw) if wet_mass_raw and str(wet_mass_raw).strip() != '' else None
+
+        res = create_batch_with_inventory(
+            plant_id=plant_id,
+            sludge_type=sludge_type,
+            initial_volume_m3=initial_volume_m3,
+            initial_solids_pct=initial_solids_pct,
+            cake_solids_pct=cake_solids_pct,
+            wet_cake_mass_kg=wet_cake_mass_kg,
+            ph=ph,
+            hazardous_class=hazardous_class,
+            storage_area_id=storage_area_id,
+            equipment_type=equipment_type,
+            operator_name=current_user.full_name,
+            batch_code=batch_code,
+            notes=notes
+        )
+        if 'error' in res:
+            flash(res['error'], "danger")
+        else:
+            flash(res['message'], "success")
+    except Exception as e:
+        db.session.rollback()
+        flash(f"Failed to register sludge batch: {e}", "danger")
+
+    return redirect(request.referrer or url_for('lifecycle.inventory_list'))
+
+
 @lifecycle_bp.route('/inventory', methods=['GET'])
 @login_required
 def inventory_list():
@@ -423,7 +487,8 @@ def inventory_list():
     storage_areas = StorageArea.query.filter_by(is_active=True).all()
 
     # Filters
-    selected_plant_id = request.args.get('plant_id', type=int)
+    raw_pid = request.args.get('plant_id')
+    selected_plant_id = int(raw_pid) if (raw_pid and raw_pid.isdigit()) else (None if raw_pid == '' else session.get('active_plant_id'))
     sludge_type = request.args.get('sludge_type')
     storage_status = request.args.get('storage_status')
     disposal_status = request.args.get('disposal_status')
@@ -548,17 +613,20 @@ def transport_new():
 @lifecycle_bp.route('/transport/<int:id>', methods=['GET'])
 @login_required
 def transport_detail(id):
+    from app.engine.qr_manifest import build_form10_digital_pass
     transport = db.session.get(TransportRecord, id)
     if not transport:
         flash("Transport record not found.", "danger")
         return redirect(url_for('lifecycle.transport_list'))
 
     allowed_next = VALID_TRANSPORT_TRANSITIONS.get(transport.current_status, [])
+    digital_pass = build_form10_digital_pass(transport)
 
     return render_template(
         'lifecycle/transport_detail.html',
         transport=transport,
-        allowed_next=allowed_next
+        allowed_next=allowed_next,
+        digital_pass=digital_pass
     )
 
 
@@ -727,15 +795,16 @@ def print_lifecycle_audit(batch_id):
 @login_required
 def serve_document(filename):
     """Securely validates and serves audit files."""
-    upload_dir = current_app.config.get('UPLOAD_FOLDER', os.path.join(current_app.root_path, 'static', 'uploads', 'reports'))
     clean_name = secure_filename(filename)
-    file_path = os.path.join(upload_dir, clean_name)
+    upload_dir = current_app.config.get('UPLOAD_FOLDER')
+    if upload_dir and os.path.exists(os.path.join(upload_dir, clean_name)):
+        return send_from_directory(upload_dir, clean_name, as_attachment=False)
+    legacy_dir = current_app.config.get('LEGACY_UPLOAD_FOLDER', os.path.join(current_app.root_path, 'static', 'uploads', 'reports'))
+    if legacy_dir and os.path.exists(os.path.join(legacy_dir, clean_name)):
+        return send_from_directory(legacy_dir, clean_name, as_attachment=False)
 
-    if not os.path.exists(file_path):
-        flash("The requested document could not be found on the server.", "warning")
-        return redirect(request.referrer or url_for('lifecycle.index'))
-
-    return send_from_directory(upload_dir, clean_name, as_attachment=False)
+    flash("The requested document could not be found on the server.", "warning")
+    return redirect(request.referrer or url_for('lifecycle.index'))
 
 
 # ---------------- 9. Excel Reports Exports ----------------

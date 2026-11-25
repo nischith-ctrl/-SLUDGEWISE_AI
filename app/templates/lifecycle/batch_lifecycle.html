@@ -3,7 +3,7 @@
 {% block title %}Lifecycle Timeline: Batch {{ batch.batch_code }} - SludgeWise AI{% endblock %}
 
 {% block content %}
-<div class="container-fluid px-4 py-4">
+<div class="py-1">
     <!-- Breadcrumb & Header -->
     <div class="row align-items-center mb-4">
         <div class="col-lg-8">
@@ -14,24 +14,24 @@
                 <span class="text-muted text-xs">/</span>
                 <span class="text-brand text-xs fw-bold font-monospace">{{ batch.batch_code }}</span>
             </div>
-            <h3 class="fw-bold mb-1 text-white d-flex align-items-center gap-2">
+            <h3 class="fw-bold mb-1 text-dark d-flex align-items-center gap-2">
                 Sludge Batch Custody &amp; Lifecycle Timeline
                 <span class="badge {% if current_status == 'Disposed' %}bg-success text-dark{% elif current_status in ['In Transit', 'Dispatched'] %}bg-warning text-dark{% elif current_status == 'Stored' %}bg-primary text-white{% else %}bg-secondary{% endif %} text-xs">
                     {{ current_status }}
                 </span>
             </h3>
             <p class="text-muted mb-0 small">
-                Batch Code: <strong class="text-white font-monospace">{{ batch.batch_code }}</strong> | 
-                Facility: <span class="text-white">{{ batch.plant.name }}</span> | 
-                Stream: <span class="text-white">{{ batch.sludge_type }}</span>
+                Batch Code: <strong class="text-dark font-monospace">{{ batch.batch_code }}</strong> | 
+                Facility: <span class="text-dark">{{ batch.plant.name }}</span> | 
+                Stream: <span class="text-dark">{{ batch.sludge_type }}</span>
             </p>
         </div>
         <div class="col-lg-4 text-end d-flex justify-content-end gap-2">
-            <a href="{{ url_for('lifecycle.print_lifecycle_audit', batch_id=batch.id) }}" target="_blank" class="btn btn-outline-light btn-sm">
+            <a href="{{ url_for('lifecycle.print_lifecycle_audit', batch_id=batch.id) }}" target="_blank" class="btn btn-outline-secondary btn-sm">
                 <i class="bi bi-printer me-1"></i>Print Lifecycle Audit
             </a>
             {% if inventory and inventory.storage_status == 'In Storage' %}
-            <a href="{{ url_for('lifecycle.transport_new') }}?inventory_id={{ inventory.id }}" class="btn btn-brand btn-sm text-dark fw-bold">
+            <a href="{{ url_for('lifecycle.transport_new') }}?inventory_id={{ inventory.id }}" class="btn btn-brand btn-sm  fw-bold">
                 <i class="bi bi-truck me-1"></i>Dispatch Consignment
             </a>
             {% elif inventory and inventory.disposal_status in ['In Transit', 'Delivered to Facility'] and not inventory.disposal_records %}
@@ -43,12 +43,12 @@
     </div>
 
     <!-- Batch Physical Characteristics Card -->
-    <div class="card bg-darker border-secondary border-opacity-25 shadow mb-4">
+    <div class="card border-0 shadow-sm shadow mb-4">
         <div class="card-body p-4">
             <div class="row g-3">
                 <div class="col-sm-6 col-md-3">
                     <span class="text-xxs text-muted text-uppercase fw-bold">Batch Wet Sludge Mass</span>
-                    <div class="fs-4 fw-bold text-white font-monospace mt-1">
+                    <div class="fs-4 fw-bold text-dark font-monospace mt-1">
                         {{ "{:,.1f}".format(inventory.wet_mass_kg if inventory else batch.initial_volume_m3 * 1020) }} <span class="fs-6 text-muted">kg</span>
                     </div>
                     <div class="text-xxs text-muted mt-1">Initial Raw Volume: {{ "{:,.1f}".format(batch.initial_volume_m3) }} m³</div>
@@ -67,7 +67,7 @@
                 </div>
                 <div class="col-sm-6 col-md-3">
                     <span class="text-xxs text-muted text-uppercase fw-bold">Current Storage Location</span>
-                    <div class="fs-6 fw-bold text-white mt-1">
+                    <div class="fs-6 fw-bold text-dark mt-1">
                         {{ storage_area.name if storage_area else 'Not Currently in Bay' }}
                     </div>
                     <div class="text-xxs text-muted mt-1">Bay Code: {{ storage_area.area_code if storage_area else 'N/A' }}</div>
@@ -77,9 +77,9 @@
     </div>
 
     <!-- Visual Stepper Progress Bar -->
-    <div class="card bg-darker border-secondary border-opacity-25 shadow mb-5">
-        <div class="card-header bg-dark border-secondary border-opacity-25 py-3">
-            <h6 class="mb-0 text-white fw-bold">
+    <div class="card border-0 shadow-sm shadow mb-5">
+        <div class="card-header bg-white border-bottom py-3">
+            <h6 class="mb-0 text-dark fw-bold">
                 <i class="bi bi-arrow-right-circle text-brand me-2"></i>Custody Chain Progression
             </h6>
         </div>
@@ -88,11 +88,11 @@
                 {% set stage_names = ['Generation', 'Storage', 'Inspection', 'Transportation', 'Final Disposal'] %}
                 {% for st in stages %}
                 <div class="col">
-                    <div class="p-3 rounded bg-dark border {% if st.status in ['Completed', 'Pass', 'Delivered', 'Disposed & Certified'] %}border-success{% elif st.status in ['In Storage', 'In Transit', 'Dispatched'] %}border-warning{% else %}border-secondary border-opacity-50{% endif %} h-100">
+                    <div class="p-3 rounded bg-light border {% if st.status in ['Completed', 'Pass', 'Delivered', 'Disposed & Certified'] %}border-success{% elif st.status in ['In Storage', 'In Transit', 'Dispatched'] %}border-warning{% else %}border-secondary border-opacity-50{% endif %} h-100">
                         <div class="avatar-sm rounded-circle mx-auto mb-2 d-flex align-items-center justify-content-center {% if st.status in ['Completed', 'Pass', 'Delivered', 'Disposed & Certified'] %}bg-success-subtle text-success{% elif st.status in ['In Storage', 'In Transit', 'Dispatched'] %}bg-warning-subtle text-warning{% else %}bg-secondary-subtle text-secondary{% endif %}">
                             <i class="bi {{ st.icon }} fs-5"></i>
                         </div>
-                        <div class="text-xs fw-bold text-white">{{ st.stage_name }}</div>
+                        <div class="text-xs fw-bold text-dark">{{ st.stage_name }}</div>
                         <span class="badge bg-{{ st.status_badge }} text-xxs mt-1">{{ st.status }}</span>
                         <div class="text-xxs text-muted mt-1 font-monospace">{{ st.date }}</div>
                     </div>
@@ -103,9 +103,9 @@
     </div>
 
     <!-- Chronological Detailed Timeline -->
-    <div class="card bg-darker border-secondary border-opacity-25 shadow">
-        <div class="card-header bg-dark border-secondary border-opacity-25 py-3">
-            <h6 class="mb-0 text-white fw-bold">
+    <div class="card border-0 shadow-sm shadow">
+        <div class="card-header bg-white border-bottom py-3">
+            <h6 class="mb-0 text-dark fw-bold">
                 <i class="bi bi-clock-history text-brand me-2"></i>Chronological Stage Audit &amp; Documentation
             </h6>
         </div>
@@ -124,14 +124,14 @@
                         <div class="d-flex justify-content-between align-items-center mb-1">
                             <div>
                                 <span class="badge bg-{{ st.status_badge }} text-xxs text-uppercase me-2">Stage {{ st.stage_number }}: {{ st.status }}</span>
-                                <h5 class="d-inline text-white fw-bold fs-6">{{ st.title }}</h5>
+                                <h5 class="d-inline text-dark fw-bold fs-6">{{ st.title }}</h5>
                             </div>
                             <span class="text-xs font-monospace text-muted">{{ st.date }}</span>
                         </div>
                         <div class="text-xs text-brand mb-2">
                             <i class="bi bi-person me-1"></i>Responsible: <strong>{{ st.responsible }}</strong>
                         </div>
-                        <div class="p-3 bg-dark rounded border border-secondary border-opacity-25 text-xs text-white">
+                        <div class="p-3 bg-light rounded border text-xs text-dark">
                             {{ st.details }}
                         </div>
                     </div>

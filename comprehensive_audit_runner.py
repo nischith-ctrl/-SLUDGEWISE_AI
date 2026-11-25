@@ -160,6 +160,7 @@ def run_comprehensive_audit():
 
             # Test GET on all main navigation routes
             nav_routes = [
+                ('/ai-optimizer/', "AI Polymer & Multi-Stage Train Lab"),
                 ('/generation/', "Sludge Generation Tracker"),
                 ('/generation/analysis', "Generation Analysis & Outliers"),
                 ('/characterisation/', "Characterisation Index"),

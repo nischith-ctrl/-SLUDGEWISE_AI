@@ -1,115 +1,530 @@
+/* ============================================================================
+   SLUDGEWISE AI — Industrial Control & Decision Design System ("Calm Factory")
+   Inspired by Palantir Foundry, Samsara Connected Operations & ISA-101 HMI.
+   Zero purple gradients. Crisp 1px structural hairlines. Tabular monospace data.
+   ============================================================================ */
+
 :root {
-    --brand-primary: #10b981;
-    --brand-amber: #f59e0b;
-    --brand-accent: #06b6d4;
-    --industrial-dark: #0f172a;
-    --industrial-darker: #090d16;
-    --industrial-card: #1e293b;
-    --surface-bg: #f8fafc;
-    --text-main: #1e293b;
+    --brand-primary: #059669;
+    --brand-bright: #10b981;
+    --brand-dark: #065f46;
+    --brand-subtle: #ecfdf5;
+    --brand-amber: #d97706;
+    --brand-accent: #0284c7;
+
+    --industrial-dark: #0b111e;
+    --industrial-darker: #070b14;
+    --industrial-elevated: #131c2e;
+    --industrial-border: #1e293b;
+
+    --surface-bg: #f3f5f8;
+    --surface-card: #ffffff;
+    --surface-muted: #f8fafc;
+    --border-subtle: #e2e8f0;
+    --border-strong: #cbd5e1;
+
+    --text-main: #0f172a;
+    --text-secondary: #334155;
     --text-muted: #64748b;
 }
 
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
 body {
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: 'Inter', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 0.875rem;
+    line-height: 1.45;
     color: var(--text-main);
     background-color: var(--surface-bg);
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
 }
 
-.font-mono {
-    font-family: 'JetBrains Mono', monospace;
+h1, h2, h3, h4, h5, h6 {
+    letter-spacing: -0.018em;
+    color: var(--text-main);
 }
 
-.text-xs { font-size: 0.8125rem; }
-.text-xxs { font-size: 0.72rem; }
-.text-sm { font-size: 0.875rem; }
+.font-mono, .font-monospace, code {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace !important;
+    font-variant-numeric: tabular-nums;
+}
 
-.bg-surface { background-color: var(--surface-bg); }
-.bg-industrial-dark { background-color: var(--industrial-dark); }
+.text-xs, .fs-xs { font-size: 0.79rem !important; }
+.text-xxs { font-size: 0.70rem !important; letter-spacing: 0.01em; }
+.text-sm { font-size: 0.855rem !important; }
+
+/* ---------------- Semantic Surfaces & Brand Utilities ---------------- */
+.bg-surface { background-color: var(--surface-bg) !important; }
+.bg-industrial-dark { background-color: var(--industrial-dark) !important; color: #f8fafc; }
 .bg-darker { background-color: var(--industrial-darker); }
-.bg-card { background-color: var(--industrial-card); }
+.bg-card { background-color: var(--industrial-elevated); }
+.bg-brand { background-color: var(--brand-bright) !important; }
 
-.text-brand { color: var(--brand-primary); }
-.btn-brand {
-    background-color: var(--brand-primary);
-    color: #042f2e;
-    border: none;
-    transition: all 0.2s ease-in-out;
+.text-brand { color: var(--brand-primary) !important; }
+.bg-industrial-dark .text-brand,
+.sidebar .text-brand,
+.twin-dark-bar .text-brand {
+    color: var(--brand-bright) !important;
 }
-.btn-brand:hover {
-    background-color: #059669;
-    color: #ffffff;
-}
+.text-secondary-light { color: #94a3b8 !important; }
+.border-brand { border-color: var(--brand-primary) !important; }
 
-/* Sidebar styling */
-.sidebar {
-    width: 260px;
-    min-height: 100vh;
-    transition: all 0.3s;
-}
-
-.sidebar-heading {
-    height: 70px;
+/* ---------------- Buttons (Crisp Engineered Geometry) ---------------- */
+.btn {
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    border-radius: 0.42rem;
+    white-space: nowrap;
 }
 
-.brand-icon-box {
-    width: 42px;
-    height: 42px;
-    background: rgba(16, 185, 129, 0.15);
-}
-
-.sidebar-link {
-    color: #94a3b8;
-    text-decoration: none;
-    font-size: 0.875rem;
-    font-weight: 500;
-    transition: all 0.15s ease-in-out;
-}
-
-.sidebar-link:hover {
-    color: #ffffff;
-    background: rgba(255, 255, 255, 0.06);
-}
-
-.sidebar-link.active {
-    color: #ffffff;
-    background: linear-gradient(90deg, rgba(16, 185, 129, 0.22) 0%, rgba(16, 185, 129, 0.05) 100%);
-    border-left: 3px solid var(--brand-primary);
-}
-
-.avatar-sm {
-    width: 36px;
-    height: 36px;
-    font-size: 0.85rem;
-}
-
-/* KPI Cards */
-.kpi-card {
-    background: #ffffff;
-    border: 1px solid #e2e8f0 !important;
-    transition: transform 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
-}
-.kpi-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.07), 0 4px 6px -2px rgba(0, 0, 0, 0.03) !important;
-}
-
-.kpi-icon-badge {
-    width: 36px;
-    height: 36px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.1rem;
-}
-
-/* Table styling */
-.table-hover tbody tr:hover {
-    background-color: #f1f5f9;
+.btn-sm {
+    font-size: 0.78rem;
+    padding: 0.34rem 0.72rem;
 }
 
 .btn-xs {
-    padding: 0.25rem 0.5rem;
-    font-size: 0.75rem;
-    border-radius: 0.25rem;
+    padding: 0.22rem 0.55rem;
+    font-size: 0.73rem;
+    border-radius: 0.35rem;
+    white-space: nowrap;
+}
+
+.btn-brand {
+    background-color: var(--brand-primary);
+    color: #ffffff !important;
+    border: 1px solid var(--brand-primary);
+    box-shadow: 0 1px 2px rgba(5, 150, 105, 0.18);
+    transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+.btn-brand:hover, .btn-brand:focus {
+    background-color: var(--brand-dark);
+    border-color: var(--brand-dark);
+    color: #ffffff !important;
+}
+
+.btn-outline-brand {
+    color: var(--brand-primary);
+    border: 1px solid rgba(5, 150, 105, 0.4);
+    background-color: #ffffff;
+    transition: all 0.14s ease;
+}
+.btn-outline-brand:hover, .btn-outline-brand:focus {
+    background-color: var(--brand-subtle);
+    border-color: var(--brand-primary);
+    color: var(--brand-dark);
+}
+
+/* Topbar Toolbar Neutral Ghost Buttons */
+.topbar-shell {
+    height: 54px;
+    min-height: 54px;
+    background: #ffffff;
+    border-bottom: 1px solid var(--border-subtle);
+    z-index: 1030;
+}
+
+.topbar-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.38rem;
+    height: 32px;
+    padding: 0 0.68rem;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    background: var(--surface-muted);
+    border: 1px solid var(--border-subtle);
+    border-radius: 0.4rem;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: all 0.12s ease;
+}
+.topbar-btn:hover {
+    background: #eef2f6;
+    color: var(--text-main);
+    border-color: var(--border-strong);
+}
+.topbar-btn.active-tool {
+    background: var(--industrial-dark);
+    color: #ffffff;
+    border-color: var(--industrial-dark);
+}
+.topbar-btn-copilot {
+    background: var(--brand-primary);
+    color: #ffffff !important;
+    border-color: var(--brand-primary);
+}
+.topbar-btn-copilot:hover {
+    background: var(--brand-dark);
+    color: #ffffff !important;
+    border-color: var(--brand-dark);
+}
+
+/* ---------------- Sidebar Navigation ---------------- */
+.sidebar {
+    width: 248px;
+    min-width: 248px;
+    min-height: 100vh;
+    background-color: var(--industrial-dark) !important;
+    border-right: 1px solid var(--industrial-border);
+    transition: margin-left 0.22s ease;
+    z-index: 1045;
+}
+
+body.sidebar-collapsed .sidebar {
+    margin-left: -248px;
+}
+
+@media (max-width: 991.98px) {
+    .sidebar {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        margin-left: -248px;
+        box-shadow: 0 20px 30px rgba(0, 0, 0, 0.45);
+    }
+    body.sidebar-mobile-open .sidebar {
+        margin-left: 0;
+    }
+}
+
+.sidebar-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(11, 17, 30, 0.55);
+    z-index: 1040;
+}
+body.sidebar-mobile-open .sidebar-backdrop {
+    display: block;
+}
+
+.sidebar-heading {
+    height: 54px;
+    border-bottom: 1px solid var(--industrial-border);
+}
+
+.brand-icon-box {
+    width: 32px;
+    height: 32px;
+    background: rgba(16, 185, 129, 0.14);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.sidebar-divider {
+    font-size: 0.65rem;
+    letter-spacing: 0.07em;
+    color: #64748b;
+    padding: 0.85rem 0.75rem 0.3rem;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.sidebar-link {
+    color: #cbd5e1;
+    text-decoration: none;
+    font-size: 0.81rem;
+    font-weight: 500;
+    padding: 0.44rem 0.75rem;
+    border-radius: 0.38rem;
+    margin-bottom: 2px;
+    border-left: 2px solid transparent;
+    transition: background-color 0.12s ease, color 0.12s ease;
+}
+.sidebar-link:hover {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.055);
+}
+.sidebar-link.active {
+    color: #ffffff;
+    font-weight: 600;
+    background: rgba(16, 185, 129, 0.13);
+    border-left-color: var(--brand-bright);
+}
+
+.avatar-sm {
+    width: 32px;
+    height: 32px;
+    font-size: 0.76rem;
+    flex-shrink: 0;
+}
+
+/* ---------------- Crisp Structural Cards, Forms & Tables ---------------- */
+main .card {
+    background-color: var(--surface-card);
+    border: 1px solid var(--border-subtle) !important;
+    border-radius: 0.55rem !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.035) !important;
+}
+
+main .card.bg-industrial-dark {
+    background-color: var(--industrial-dark) !important;
+    border-color: var(--industrial-border) !important;
+    color: #f8fafc !important;
+}
+
+main .card-header {
+    background-color: #ffffff;
+    border-bottom: 1px solid var(--border-subtle);
+    padding: 0.78rem 1.1rem;
+}
+
+main .card-header.bg-industrial-dark {
+    background-color: var(--industrial-dark) !important;
+    border-bottom-color: var(--industrial-border) !important;
+    color: #f8fafc !important;
+}
+
+.kpi-card {
+    background: #ffffff;
+    border: 1px solid var(--border-subtle) !important;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.kpi-card:hover {
+    border-color: var(--border-strong) !important;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05) !important;
+}
+
+.kpi-icon-badge {
+    width: 34px;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    border-radius: 0.42rem;
+}
+
+/* Remove double horizontal/vertical padding when child templates wrap in container-fluid */
+main > .container-fluid {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+}
+
+/* Clean Enterprise Data Tables */
+main .table {
+    margin-bottom: 0;
+    font-size: 0.815rem;
+    color: var(--text-main);
+}
+main .table thead th {
+    background-color: #f8fafc !important;
+    color: #475569 !important;
+    font-size: 0.69rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    border-bottom: 1px solid var(--border-subtle) !important;
+    padding-top: 0.62rem;
+    padding-bottom: 0.62rem;
+}
+main .table td {
+    border-bottom-color: #f1f5f9;
+    vertical-align: middle;
+}
+.table-hover tbody tr:hover {
+    background-color: #f8fafc;
+}
+
+/* Clean Form Controls */
+.form-control, .form-select {
+    border-color: var(--border-strong);
+    border-radius: 0.4rem;
+    color: var(--text-main);
+    font-size: 0.825rem;
+}
+.form-control:focus, .form-select:focus {
+    border-color: var(--brand-primary);
+    box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.12);
+}
+
+/* ---------------- Safe Harmonization for Any Remaining Legacy Classes ---------------- */
+main .card.bg-darker,
+main .card.bg-card,
+main .modal-content.bg-darker {
+    background-color: #ffffff !important;
+    color: var(--text-main) !important;
+}
+main .card.bg-darker .card-header,
+main .card-header.bg-dark:not(.bg-industrial-dark) {
+    background-color: #f8fafc !important;
+    color: var(--text-main) !important;
+    border-bottom: 1px solid var(--border-subtle) !important;
+}
+main .card.bg-darker .bg-dark:not(.badge):not(.btn),
+main .p-3.bg-darker,
+main .p-2.bg-darker {
+    background-color: #f8fafc !important;
+    color: var(--text-main) !important;
+    border-color: var(--border-subtle) !important;
+}
+main .form-control.bg-dark,
+main .form-select.bg-dark,
+main .input-group-text.bg-dark {
+    background-color: #ffffff !important;
+    color: var(--text-main) !important;
+    border-color: var(--border-strong) !important;
+}
+main .table-dark {
+    --bs-table-bg: #ffffff;
+    --bs-table-color: #0f172a;
+    --bs-table-border-color: #e2e8f0;
+    --bs-table-striped-bg: #f8fafc;
+    --bs-table-hover-bg: #f1f5f9;
+    color: #0f172a !important;
+}
+main > .container-fluid h3.text-white,
+main > .container-fluid p .text-white:not(.badge),
+main .card.bg-darker .text-white:not(.badge):not(.btn),
+main .card-header.bg-dark:not(.bg-industrial-dark) .text-white:not(.badge):not(.btn),
+main .table-dark .text-white:not(.badge):not(.btn) {
+    color: var(--text-main) !important;
+}
+main .card.bg-darker .badge.bg-dark,
+main .table-dark .badge.bg-dark {
+    background-color: #f1f5f9 !important;
+    color: #0f172a !important;
+    border: 1px solid #cbd5e1 !important;
+}
+
+/* Explicit Dark Control Bars & Banners ALWAYS Keep Crisp White Text */
+.bg-industrial-dark h1, .bg-industrial-dark h2, .bg-industrial-dark h3,
+.bg-industrial-dark h4, .bg-industrial-dark h5, .bg-industrial-dark h6,
+.bg-industrial-dark .text-white,
+.twin-dark-bar, .twin-dark-bar .text-white, .twin-dark-bar strong.text-white {
+    color: #f8fafc !important;
+}
+
+/* ---------------- 3D Digital Twin Engineering Frame & Docked Transport Deck ---------------- */
+.twin-frame {
+    border: 1px solid #1e293b;
+    border-radius: 0.6rem;
+    overflow: hidden;
+    background: #09101d;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.12);
+}
+
+.twin-topbar {
+    background: #0d1526;
+    border-bottom: 1px solid #1e293b;
+    padding: 0.5rem 0.85rem;
+    color: #e2e8f0;
+}
+
+.twin-stage {
+    position: relative;
+    width: 100%;
+    height: 540px;
+    background: #0a1220;
+    overflow: hidden;
+}
+
+.twin-frame:fullscreen .twin-stage {
+    height: calc(100vh - 122px);
+}
+
+.twin-dock-footer {
+    background: #0d1526;
+    border-top: 1px solid #1e293b;
+    padding: 0.75rem 1rem;
+    color: #f8fafc;
+}
+
+/* Projected 3D Equipment Callout Pins (Crisp Minimal SCADA Tags) */
+.twin-pin-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.twin-pin {
+    position: absolute;
+    transform: translate(-50%, -100%);
+    background: rgba(11, 17, 30, 0.86);
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    color: #f1f5f9;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 0.67rem;
+    font-family: 'JetBrains Mono', monospace;
+    white-space: nowrap;
+    pointer-events: auto;
+    cursor: pointer;
+    transition: border-color 0.12s ease, background-color 0.12s ease;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+.twin-pin:hover, .twin-pin.active-pin {
+    background: #059669;
+    border-color: #34d399;
+    color: #ffffff;
+    z-index: 15;
+}
+.twin-pin.pin-warn {
+    border-color: #f59e0b;
+}
+.twin-pin.pin-crit {
+    border-color: #ef4444;
+    background: rgba(127, 29, 29, 0.9);
+}
+
+.twin-cam-chip {
+    background: #162033;
+    border: 1px solid #293548;
+    color: #cbd5e1;
+    font-size: 0.71rem;
+    font-weight: 600;
+    padding: 0.22rem 0.58rem;
+    border-radius: 0.32rem;
+    cursor: pointer;
+    transition: all 0.12s ease;
+}
+.twin-cam-chip:hover, .twin-cam-chip.active {
+    background: #059669;
+    border-color: #10b981;
+    color: #ffffff;
+}
+
+.twin-hud-pill {
+    background: rgba(13, 21, 38, 0.88);
+    border: 1px solid #263349;
+    color: #f8fafc;
+    border-radius: 0.45rem;
+}
+
+/* Status Indicators */
+.pulse-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    background-color: #10b981;
+}
+.pulse-dot-danger {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    background-color: #ef4444;
+    animation: scadaBlink 1.2s infinite;
+}
+@keyframes scadaBlink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+}
+
+.flow-node {
+    background: #ffffff;
+    border: 1px solid var(--border-strong);
+    border-radius: 0.5rem;
+    padding: 0.8rem 1rem;
+}
+.flow-node-accent {
+    border-left: 3px solid var(--brand-primary);
 }

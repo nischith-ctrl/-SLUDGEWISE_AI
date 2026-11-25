@@ -3,7 +3,7 @@
 {% block title %}Compliance Alerts Center | SLUDGEWISE AI{% endblock %}
 
 {% block content %}
-<div class="container-fluid px-4 py-4">
+<div class="py-1">
     <!-- Breadcrumb & Header -->
     <div class="row align-items-center mb-4">
         <div class="col-lg-8">
@@ -14,7 +14,7 @@
                 <span class="text-muted text-xs">/</span>
                 <span class="text-danger text-xs fw-bold">Alerts Hub</span>
             </div>
-            <h3 class="fw-bold mb-1 text-white">Active Regulatory &amp; Environmental Safety Alerts</h3>
+            <h3 class="fw-bold mb-1 text-dark">Active Regulatory &amp; Environmental Safety Alerts</h3>
             <p class="text-muted mb-0 small">
                 Automated detection of missing lab certificates, Form 10 manifests, unverified receiving facilities, and overdue storage inspections.
             </p>
@@ -29,7 +29,7 @@
     <!-- Severity Badges Banner -->
     <div class="row g-3 mb-4">
         <div class="col-md-4">
-            <div class="p-3 bg-darker rounded border border-danger border-opacity-50 text-white">
+            <div class="p-3 bg-light rounded border border-danger border-opacity-50 text-dark">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
                         <span class="text-xxs text-uppercase text-danger fw-bold">Critical Environmental Alerts</span>
@@ -41,7 +41,7 @@
             </div>
         </div>
         <div class="col-md-4">
-            <div class="p-3 bg-darker rounded border border-warning border-opacity-50 text-white">
+            <div class="p-3 bg-light rounded border border-warning border-opacity-50 text-dark">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
                         <span class="text-xxs text-uppercase text-warning fw-bold">High Compliance Risks</span>
@@ -53,7 +53,7 @@
             </div>
         </div>
         <div class="col-md-4">
-            <div class="p-3 bg-darker rounded border border-info border-opacity-50 text-white">
+            <div class="p-3 bg-light rounded border border-info border-opacity-50 text-dark">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
                         <span class="text-xxs text-uppercase text-info fw-bold">Medium / Review Warnings</span>
@@ -67,15 +67,15 @@
     </div>
 
     <!-- Alerts Detailed Table -->
-    <div class="card bg-darker border-secondary border-opacity-25 shadow">
-        <div class="card-header bg-dark border-secondary border-opacity-25 py-3">
-            <h6 class="mb-0 text-white fw-bold">
+    <div class="card border-0 shadow-sm shadow">
+        <div class="card-header bg-white border-bottom py-3">
+            <h6 class="mb-0 text-dark fw-bold">
                 <i class="bi bi-bell-fill text-warning me-2"></i>Comprehensive Active Alert Register ({{ alerts|length }} Alerts)
             </h6>
         </div>
         <div class="card-body p-0">
             <div class="table-responsive">
-                <table class="table table-dark table-hover mb-0 text-xs align-middle">
+                <table class="table  table-hover mb-0 text-xs align-middle">
                     <thead class="table-light text-dark text-xxs text-uppercase">
                         <tr>
                             <th class="ps-3">Severity</th>
@@ -95,8 +95,8 @@
                                         {{ a.severity }}
                                     </span>
                                 </td>
-                                <td><span class="text-white">{{ a.category }}</span></td>
-                                <td class="fw-bold text-white">{{ a.title }}</td>
+                                <td><span class="text-dark">{{ a.category }}</span></td>
+                                <td class="fw-bold text-dark">{{ a.title }}</td>
                                 <td class="text-muted">{{ a.plant_name }}</td>
                                 <td class="text-secondary-light">{{ a.description }}</td>
                                 <td class="text-end pe-3">

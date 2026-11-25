@@ -1,5 +1,5 @@
 from datetime import datetime, date
-from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify
+from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, session
 from flask_login import login_required, current_user
 from app.models import db, Plant, GapAnalysisAssessment, GapAnalysisItem
 from app.engine.gap_analysis import create_default_gap_assessment, STANDARD_GAP_AREAS
@@ -10,7 +10,8 @@ gap_analysis_bp = Blueprint('gap_analysis', __name__, url_prefix='/gap-analysis'
 @login_required
 def index():
     plants = Plant.query.all()
-    selected_plant_id = request.args.get('plant_id', type=int)
+    raw_pid = request.args.get('plant_id')
+    selected_plant_id = int(raw_pid) if (raw_pid and raw_pid.isdigit()) else (None if raw_pid == '' else session.get('active_plant_id'))
 
     # If no assessment exists yet in the database, automatically seed one for the first plant
     existing_count = GapAnalysisAssessment.query.count()

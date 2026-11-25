@@ -109,7 +109,7 @@ def user_new():
 @login_required
 def reset_demo_data():
     """
-    Option to re-seed or reload simulated demo data without resetting genuine accounts.
+    Option to re-seed or reload simulated demo data without resetting genuine custom accounts.
     """
     if current_user.role != 'Admin':
         flash("Permission Denied: Admin authorization required to reload demo dataset.", "danger")
@@ -117,10 +117,48 @@ def reset_demo_data():
 
     from seed import seed_database
     try:
-        # Runs seed logic to ensure standard demo batches and checklists are populated
+        active_username = current_user.username
+        # Snapshot custom user accounts and password hashes before demo reload
+        preserved_users = []
+        default_usernames = {'admin', 'engineer', 'ehs', 'operator'}
+        for u in User.query.all():
+            preserved_users.append({
+                'username': u.username,
+                'email': u.email,
+                'password_hash': u.password_hash,
+                'full_name': u.full_name,
+                'role': u.role,
+                'is_custom': u.username.lower() not in default_usernames
+            })
+
         seed_database()
-        flash("Simulated industrial demo dataset re-initialized successfully. All baseline batches verified.", "success")
+
+        primary_plant = Plant.query.first()
+        for pu in preserved_users:
+            existing = User.query.filter_by(username=pu['username']).first()
+            if existing:
+                # Keep any updated password hash (e.g., if admin changed their password)
+                existing.password_hash = pu['password_hash']
+            elif pu['is_custom']:
+                restored = User(
+                    username=pu['username'],
+                    email=pu['email'],
+                    password_hash=pu['password_hash'],
+                    full_name=pu['full_name'],
+                    role=pu['role'],
+                    plant_id=primary_plant.id if primary_plant else None
+                )
+                db.session.add(restored)
+        db.session.commit()
+
+        from flask_login import login_user
+        reloaded_curr = User.query.filter_by(username=active_username).first()
+        if reloaded_curr:
+            login_user(reloaded_curr)
+
+        flash("Simulated industrial demo dataset re-initialized successfully. Custom user accounts preserved.", "success")
     except Exception as e:
+        db.session.rollback()
         flash(f"Error resetting demo dataset: {str(e)}", "danger")
 
     return redirect(url_for('settings.index'))

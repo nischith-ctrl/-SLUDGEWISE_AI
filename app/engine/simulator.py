@@ -70,7 +70,12 @@ def simulate_volume_reduction(initial_wet_mass_kg, initial_moisture_pct, target_
     final_moisture_pct = round(max(0.0, 100.0 - target_solids_pct), 2)
 
     # Equipment operating window check
-    benchmark = TREATMENT_METHOD_BENCHMARKS.get(treatment_method, {})
+    alias_map = {
+        'Gravity Thickener': 'Gravity Thickening',
+        'Solar Sludge Drying': 'Solar Drying'
+    }
+    lookup_method = alias_map.get(treatment_method, treatment_method)
+    benchmark = TREATMENT_METHOD_BENCHMARKS.get(lookup_method, {})
     is_within_benchmark = True
     benchmark_note = "Target solids is within typical equipment operating window."
 

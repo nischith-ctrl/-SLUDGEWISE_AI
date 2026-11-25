@@ -3,7 +3,7 @@
 {% block title %}Sludge Treatment Cost Analysis & Technology Comparison - {{ super() }}{% endblock %}
 
 {% block content %}
-<div class="container-fluid px-4 py-4">
+<div class="py-1">
     <!-- Header Banner -->
     <div class="row align-items-center mb-4">
         <div class="col-lg-8">
@@ -12,24 +12,24 @@
                     <i class="bi bi-currency-rupee fs-2"></i>
                 </div>
                 <div>
-                    <h3 class="fw-bold mb-1 text-white">Sludge Treatment Cost Analysis & Comparison</h3>
+                    <h3 class="fw-bold mb-1 text-dark">Sludge Treatment Cost Analysis &amp; Comparison</h3>
                     <p class="text-muted mb-0 small">
-                        Phase 5 Financial Engineering: Evaluate CAPEX, OPEX, unit treatment costs (₹/kg), and multi-technology lifecycle budgets.
+                        Financial Engineering: Evaluate CAPEX, OPEX, 5-Year NPV, payback period, unit treatment costs (₹/kg), and multi-technology lifecycle budgets.
                     </p>
                 </div>
             </div>
         </div>
         <div class="col-lg-4 text-end">
-            <span class="badge bg-dark border border-secondary text-light px-3 py-2">
+            <span class="badge bg-light border text-dark px-3 py-2">
                 <i class="bi bi-calculator me-1 text-brand"></i> Financial Sensitivity & Life-Cycle OPEX
             </span>
         </div>
     </div>
 
     <!-- Main Comparison Form Card -->
-    <div class="card bg-darker border-secondary border-opacity-25 shadow-lg mb-5">
-        <div class="card-header bg-dark border-secondary border-opacity-25 py-3 d-flex justify-content-between align-items-center">
-            <h5 class="mb-0 text-white fw-bold">
+    <div class="card border-0 shadow-sm shadow-lg mb-5">
+        <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+            <h5 class="mb-0 text-dark fw-bold">
                 <i class="bi bi-bar-chart-steps text-brand me-2"></i>Create New Technology Cost Comparison
             </h5>
             <span class="text-xs text-muted">All monetary figures in Indian Rupees (₹)</span>
@@ -45,7 +45,7 @@
                     </div>
                     <div class="col-md-3">
                         <label class="form-label text-xs text-muted fw-bold">Operating Plant / Facility *</label>
-                        <select name="plant_id" id="plant_id" class="form-select form-select-sm bg-darker text-white border-secondary" required>
+                        <select name="plant_id" id="plant_id" class="form-select form-select-sm bg-darker text-dark border-secondary" required>
                             {% for plant in plants %}
                             <option value="{{ plant.id }}" {% if default_plant and plant.id == default_plant.id %}selected{% endif %}>
                                 {{ plant.name }} ({{ plant.industry_type }})
@@ -54,8 +54,8 @@
                         </select>
                     </div>
                     <div class="col-md-3">
-                        <label class="form-label text-xs text-muted fw-bold">Sludge Batch (Phase 2 Auto-Fill)</label>
-                        <select name="batch_id" id="batch_id" class="form-select form-select-sm bg-darker text-white border-secondary">
+                        <label class="form-label text-xs text-muted fw-bold">Sludge Batch (Auto-Fill)</label>
+                        <select name="batch_id" id="batch_id" class="form-select form-select-sm bg-darker text-dark border-secondary">
                             <option value="">-- Manual Input / Plant Baseline --</option>
                             {% for b in batches %}
                             <option value="{{ b.id }}">
@@ -65,8 +65,8 @@
                         </select>
                     </div>
                     <div class="col-md-3">
-                        <label class="form-label text-xs text-muted fw-bold">Simulated Dewatering (Phase 4)</label>
-                        <select name="simulation_id" id="simulation_id" class="form-select form-select-sm bg-darker text-white border-secondary">
+                        <label class="form-label text-xs text-muted fw-bold">Linked Dewatering Simulation</label>
+                        <select name="simulation_id" id="simulation_id" class="form-select form-select-sm bg-darker text-dark border-secondary">
                             <option value="">-- No Linked Simulation --</option>
                             {% for s in simulations %}
                             <option value="{{ s.id }}">
@@ -77,7 +77,7 @@
                     </div>
                     <div class="col-md-3">
                         <label class="form-label text-xs text-muted fw-bold">Analysis Title</label>
-                        <input type="text" name="title" id="title" class="form-control form-control-sm bg-darker text-white border-secondary"
+                        <input type="text" name="title" id="title" class="form-control form-control-sm bg-darker text-dark border-secondary"
                                placeholder="e.g., Filter Press vs Centrifuge vs Screw Press">
                     </div>
 
@@ -86,7 +86,7 @@
                         <label class="form-label text-xs text-muted fw-bold">Daily Wet Sludge Mass (kg/day) *</label>
                         <div class="input-group input-group-sm">
                             <input type="number" step="1.0" min="1" name="daily_wet_sludge_kg" id="daily_wet_sludge_kg" 
-                                   class="form-control bg-darker text-white border-secondary font-monospace" value="10000" required>
+                                   class="form-control bg-darker text-dark border-secondary font-monospace" value="10000" required>
                             <span class="input-group-text bg-dark border-secondary text-muted">kg/day</span>
                         </div>
                     </div>
@@ -94,7 +94,7 @@
                         <label class="form-label text-xs text-muted fw-bold">Daily Dry Solids Mass (kg DS/day) *</label>
                         <div class="input-group input-group-sm">
                             <input type="number" step="0.5" min="0.1" name="daily_dry_solids_kg" id="daily_dry_solids_kg" 
-                                   class="form-control bg-darker text-white border-secondary font-monospace" value="400" required>
+                                   class="form-control bg-darker text-dark border-secondary font-monospace" value="400" required>
                             <span class="input-group-text bg-dark border-secondary text-muted">kg DS/day</span>
                         </div>
                         <div class="text-xxs text-muted mt-1">Example: 10,000 kg sludge @ 4% TS = 400 kg Dry Solids</div>
@@ -103,7 +103,7 @@
                         <label class="form-label text-xs text-muted fw-bold">Annual Operating Days *</label>
                         <div class="input-group input-group-sm">
                             <input type="number" min="50" max="365" name="operating_days_per_year" id="operating_days_per_year" 
-                                   class="form-control bg-darker text-white border-secondary font-monospace" value="330" required>
+                                   class="form-control bg-darker text-dark border-secondary font-monospace" value="330" required>
                             <span class="input-group-text bg-dark border-secondary text-muted">days/year</span>
                         </div>
                         <div class="text-xxs text-muted mt-1">Standard industrial allowance: 330 days (accounts for shutdowns)</div>
@@ -130,7 +130,7 @@
                                 <input class="form-check-input ms-1 tech-checkbox" type="checkbox" name="selected_technologies" 
                                        value="{{ tech_name }}" id="check_{{ loop.index }}" 
                                        {% if tech_name in default_selected %}checked{% endif %}>
-                                <label class="form-check-label text-white text-xs ms-2 fw-bold d-block" for="check_{{ loop.index }}">
+                                <label class="form-check-label text-dark text-xs ms-2 fw-bold d-block" for="check_{{ loop.index }}">
                                     {{ tech_name }}
                                     <span class="badge bg-secondary text-xxs d-block mt-1 fw-normal">{{ bmark.category }}</span>
                                 </label>
@@ -157,7 +157,7 @@
                         <div class="accordion-item bg-darker border border-secondary border-opacity-25 mb-3 rounded tech-cost-card" 
                              id="card_{{ loop.index }}" data-tech="{{ tech_name }}">
                             <h2 class="accordion-header" id="heading_{{ loop.index }}">
-                                <button class="accordion-button bg-dark text-white fw-bold {% if tech_name not in default_selected %}collapsed{% endif %}" 
+                                <button class="accordion-button bg-dark text-dark fw-bold {% if tech_name not in default_selected %}collapsed{% endif %}" 
                                         type="button" data-bs-toggle="collapse" data-bs-target="#collapse_{{ loop.index }}">
                                     <i class="bi bi-gear-fill me-2 text-brand"></i>
                                     <span>{{ tech_name }}</span>
@@ -169,7 +169,7 @@
                             </h2>
                             <div id="collapse_{{ loop.index }}" class="accordion-collapse collapse {% if tech_name in default_selected %}show{% endif %}" 
                                  data-bs-parent="#techCostAccordion">
-                                <div class="accordion-body p-4 bg-darker">
+                                <div class="accordion-body p-4 bg-light">
                                     <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom border-secondary border-opacity-25">
                                         <div class="text-xs text-muted">
                                             <i class="bi bi-info-circle me-1 text-info"></i>{{ bmark.notes }}
@@ -190,29 +190,29 @@
                                                 <div class="col-sm-6">
                                                     <label class="text-xxs text-muted fw-bold">Equipment Cost (₹) *</label>
                                                     <input type="number" step="1000" min="0" name="{{ prefix }}equipment_cost" 
-                                                           id="{{ prefix }}equipment_cost" class="form-control form-control-sm bg-dark text-white border-secondary font-monospace"
+                                                           id="{{ prefix }}equipment_cost" class="form-control form-control-sm font-monospace"
                                                            value="{{ bmark.equipment_cost }}" required>
                                                 </div>
                                                 <div class="col-sm-6">
                                                     <label class="text-xxs text-muted fw-bold">Installation Cost (₹) *</label>
                                                     <input type="number" step="1000" min="0" name="{{ prefix }}installation_cost" 
-                                                           id="{{ prefix }}installation_cost" class="form-control form-control-sm bg-dark text-white border-secondary font-monospace"
+                                                           id="{{ prefix }}installation_cost" class="form-control form-control-sm font-monospace"
                                                            value="{{ bmark.installation_cost }}" required>
                                                 </div>
                                                 <div class="col-sm-6">
                                                     <label class="text-xxs text-muted fw-bold">Civil Works Cost (₹) *</label>
                                                     <input type="number" step="1000" min="0" name="{{ prefix }}civil_cost" 
-                                                           id="{{ prefix }}civil_cost" class="form-control form-control-sm bg-dark text-white border-secondary font-monospace"
+                                                           id="{{ prefix }}civil_cost" class="form-control form-control-sm font-monospace"
                                                            value="{{ bmark.civil_cost }}" required>
                                                 </div>
                                                 <div class="col-sm-6">
                                                     <label class="text-xxs text-muted fw-bold">Additional Setup (₹) *</label>
                                                     <input type="number" step="1000" min="0" name="{{ prefix }}additional_setup_cost" 
-                                                           id="{{ prefix }}additional_setup_cost" class="form-control form-control-sm bg-dark text-white border-secondary font-monospace"
+                                                           id="{{ prefix }}additional_setup_cost" class="form-control form-control-sm font-monospace"
                                                            value="{{ bmark.additional_setup_cost }}" required>
                                                 </div>
                                             </div>
-                                            <div class="mt-3 p-2 bg-dark rounded border border-secondary border-opacity-25 text-xxs text-muted d-flex justify-content-between">
+                                            <div class="mt-3 p-2 bg-light rounded border text-xxs text-muted d-flex justify-content-between">
                                                 <span>Estimated Total CAPEX:</span>
                                                 <span class="text-info fw-bold font-monospace capex-live-preview">₹ 0.00</span>
                                             </div>
@@ -228,13 +228,13 @@
                                                 <div class="col-sm-6 col-md-3">
                                                     <label class="text-xxs text-muted fw-bold">Power (kWh/day) *</label>
                                                     <input type="number" step="0.5" min="0" name="{{ prefix }}daily_electricity_kwh" 
-                                                           id="{{ prefix }}daily_electricity_kwh" class="form-control form-control-sm bg-dark text-white border-secondary font-monospace"
+                                                           id="{{ prefix }}daily_electricity_kwh" class="form-control form-control-sm font-monospace"
                                                            value="{{ bmark.daily_electricity_kwh }}" required>
                                                 </div>
                                                 <div class="col-sm-6 col-md-3">
                                                     <label class="text-xxs text-muted fw-bold">Tariff (₹/kWh) *</label>
                                                     <input type="number" step="0.1" min="0" name="{{ prefix }}electricity_tariff" 
-                                                           id="{{ prefix }}electricity_tariff" class="form-control form-control-sm bg-dark text-white border-secondary font-monospace"
+                                                           id="{{ prefix }}electricity_tariff" class="form-control form-control-sm font-monospace"
                                                            value="{{ bmark.electricity_tariff }}" required>
                                                 </div>
 
@@ -242,13 +242,13 @@
                                                 <div class="col-sm-6 col-md-3">
                                                     <label class="text-xxs text-muted fw-bold">Polymer (kg/day) *</label>
                                                     <input type="number" step="0.5" min="0" name="{{ prefix }}daily_chemical_kg" 
-                                                           id="{{ prefix }}daily_chemical_kg" class="form-control form-control-sm bg-dark text-white border-secondary font-monospace"
+                                                           id="{{ prefix }}daily_chemical_kg" class="form-control form-control-sm font-monospace"
                                                            value="{{ bmark.daily_chemical_kg }}" required>
                                                 </div>
                                                 <div class="col-sm-6 col-md-3">
                                                     <label class="text-xxs text-muted fw-bold">Chem Cost (₹/kg) *</label>
                                                     <input type="number" step="1" min="0" name="{{ prefix }}chemical_cost_per_kg" 
-                                                           id="{{ prefix }}chemical_cost_per_kg" class="form-control form-control-sm bg-dark text-white border-secondary font-monospace"
+                                                           id="{{ prefix }}chemical_cost_per_kg" class="form-control form-control-sm font-monospace"
                                                            value="{{ bmark.chemical_cost_per_kg }}" required>
                                                 </div>
 
@@ -256,13 +256,13 @@
                                                 <div class="col-sm-6 col-md-3">
                                                     <label class="text-xxs text-muted fw-bold">Labour Cost (₹/day) *</label>
                                                     <input type="number" step="50" min="0" name="{{ prefix }}daily_labour_cost" 
-                                                           id="{{ prefix }}daily_labour_cost" class="form-control form-control-sm bg-dark text-white border-secondary font-monospace"
+                                                           id="{{ prefix }}daily_labour_cost" class="form-control form-control-sm font-monospace"
                                                            value="{{ bmark.daily_labour_cost }}" required>
                                                 </div>
                                                 <div class="col-sm-6 col-md-3">
                                                     <label class="text-xxs text-muted fw-bold">Maintenance (₹/day) *</label>
                                                     <input type="number" step="50" min="0" name="{{ prefix }}daily_maintenance_cost" 
-                                                           id="{{ prefix }}daily_maintenance_cost" class="form-control form-control-sm bg-dark text-white border-secondary font-monospace"
+                                                           id="{{ prefix }}daily_maintenance_cost" class="form-control form-control-sm font-monospace"
                                                            value="{{ bmark.daily_maintenance_cost }}" required>
                                                 </div>
 
@@ -270,13 +270,13 @@
                                                 <div class="col-sm-6 col-md-3">
                                                     <label class="text-xxs text-muted fw-bold">Transport (₹/day) *</label>
                                                     <input type="number" step="50" min="0" name="{{ prefix }}daily_transport_cost" 
-                                                           id="{{ prefix }}daily_transport_cost" class="form-control form-control-sm bg-dark text-white border-secondary font-monospace"
+                                                           id="{{ prefix }}daily_transport_cost" class="form-control form-control-sm font-monospace"
                                                            value="{{ bmark.daily_transport_cost }}" required>
                                                 </div>
                                                 <div class="col-sm-6 col-md-3">
                                                     <label class="text-xxs text-muted fw-bold">Disposal Tipping (₹/kg) *</label>
                                                     <input type="number" step="0.1" min="0" name="{{ prefix }}disposal_cost_per_kg" 
-                                                           id="{{ prefix }}disposal_cost_per_kg" class="form-control form-control-sm bg-dark text-white border-secondary font-monospace"
+                                                           id="{{ prefix }}disposal_cost_per_kg" class="form-control form-control-sm font-monospace"
                                                            value="{{ bmark.disposal_cost_per_kg }}" required>
                                                 </div>
 
@@ -287,7 +287,7 @@
                                                         <span class="text-info fw-normal">(derived from solids capture or volume simulator)</span>
                                                     </label>
                                                     <input type="number" step="10" min="0" name="{{ prefix }}daily_disposal_mass_kg" 
-                                                           id="{{ prefix }}daily_disposal_mass_kg" class="form-control form-control-sm bg-dark text-white border-secondary font-monospace"
+                                                           id="{{ prefix }}daily_disposal_mass_kg" class="form-control form-control-sm font-monospace"
                                                            value="{{ bmark.default_disposal_mass_kg }}" required>
                                                 </div>
                                             </div>
@@ -304,17 +304,17 @@
                 <div class="row g-3 mb-4">
                     <div class="col-md-8">
                         <label class="form-label text-xs text-muted fw-bold">Engineering Assumptions & Project Notes</label>
-                        <textarea name="notes" id="notes" rows="2" class="form-control form-control-sm bg-darker text-white border-secondary"
+                        <textarea name="notes" id="notes" rows="2" class="form-control form-control-sm bg-darker text-dark border-secondary"
                                   placeholder="e.g. Assumes 330 operational days, power tariff as per State Electricity Board industrial HT tariff schedule."></textarea>
                     </div>
                     <div class="col-md-4 d-flex flex-column justify-content-end">
                         <div class="form-check mb-3">
                             <input class="form-check-input" type="checkbox" name="save_record" id="save_record" value="yes" checked>
-                            <label class="form-check-label text-xs text-white" for="save_record">
+                            <label class="form-check-label text-xs text-dark" for="save_record">
                                 Save this cost analysis to plant permanent records
                             </label>
                         </div>
-                        <button type="submit" class="btn btn-brand fw-bold text-dark w-100 py-2">
+                        <button type="submit" class="btn btn-brand fw-bold  w-100 py-2">
                             <i class="bi bi-cpu me-2"></i>Calculate & Compare Treatment Costs
                         </button>
                     </div>
@@ -324,16 +324,16 @@
     </div>
 
     <!-- Saved Cost Analyses History Table -->
-    <div class="card bg-darker border-secondary border-opacity-25 shadow">
-        <div class="card-header bg-dark border-secondary border-opacity-25 py-3 d-flex justify-content-between align-items-center">
-            <h5 class="mb-0 text-white fw-bold">
+    <div class="card border-0 shadow-sm shadow">
+        <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+            <h5 class="mb-0 text-dark fw-bold">
                 <i class="bi bi-clock-history text-brand me-2"></i>Saved Technology Cost Analyses
             </h5>
             <span class="badge bg-secondary">{{ history|length }} Analyses Logged</span>
         </div>
         <div class="card-body p-0">
             <div class="table-responsive">
-                <table class="table table-dark table-hover mb-0 align-middle">
+                <table class="table  table-hover mb-0 align-middle">
                     <thead class="table-light text-dark text-xs text-uppercase">
                         <tr>
                             <th class="ps-3">ID & Title</th>
@@ -356,12 +356,12 @@
                                 <div class="text-xxs text-muted">{{ item.created_at.strftime('%d-%b-%Y %H:%M') }}</div>
                             </td>
                             <td>
-                                <div class="text-white">{{ item.plant.name }}</div>
+                                <div class="text-dark">{{ item.plant.name }}</div>
                                 <div class="text-xxs text-muted">{{ item.batch.batch_code if item.batch else 'Plant Baseline' }}</div>
                             </td>
                             <td>
                                 {% for ci in item.cost_items %}
-                                <span class="badge bg-dark border border-secondary text-light text-xxs me-1 mb-1">
+                                <span class="badge bg-light border text-dark text-xxs me-1 mb-1">
                                     {{ ci.technology_name }}
                                 </span>
                                 {% endfor %}
@@ -490,7 +490,26 @@ document.addEventListener('DOMContentLoaded', function () {
             .catch(err => console.error("Error fetching batch data:", err));
     });
 
-    // Auto-fill from simulation API
+    // Live CAPEX preview calculator per technology card
+    function refreshCapexPreviews() {
+        document.querySelectorAll('.tech-cost-card').forEach(card => {
+            const tech = card.getAttribute('data-tech');
+            const prefix = `tech_${tech}_`;
+            const eq = parseFloat(document.getElementById(`${prefix}equipment_cost`)?.value || 0);
+            const inst = parseFloat(document.getElementById(`${prefix}installation_cost`)?.value || 0);
+            const civ = parseFloat(document.getElementById(`${prefix}civil_cost`)?.value || 0);
+            const add = parseFloat(document.getElementById(`${prefix}additional_setup_cost`)?.value || 0);
+            const total = eq + inst + civ + add;
+            const previewEl = card.querySelector('.capex-live-preview');
+            if (previewEl) {
+                previewEl.textContent = '₹ ' + total.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+        });
+    }
+    document.querySelectorAll('.tech-cost-card input').forEach(inp => inp.addEventListener('input', refreshCapexPreviews));
+    refreshCapexPreviews();
+
+    // Auto-fill from simulation API (updates baseline + ONLY the matching technology's disposal mass)
     document.getElementById('simulation_id').addEventListener('change', function() {
         const sId = this.value;
         if (!sId) return;
@@ -498,15 +517,39 @@ document.addEventListener('DOMContentLoaded', function () {
         fetch(`/cost-analysis/api/simulation-data/${sId}`)
             .then(res => res.json())
             .then(data => {
-                if (data.final_wet_mass_kg) {
-                    // Update disposal mass for mechanical dewatering technologies
-                    document.querySelectorAll('input[name$="_daily_disposal_mass_kg"]').forEach(input => {
-                        input.value = Math.round(data.final_wet_mass_kg);
-                    });
+                if (data.initial_wet_mass_kg) {
+                    document.getElementById('daily_wet_sludge_kg').value = data.initial_wet_mass_kg;
+                }
+                if (data.dry_solids_kg) {
+                    document.getElementById('daily_dry_solids_kg').value = data.dry_solids_kg;
+                }
+                if (data.final_wet_mass_kg && data.treatment_method) {
+                    const aliasMap = { 'Gravity Thickening': 'Gravity Thickener', 'Solar Drying': 'Solar Sludge Drying' };
+                    const targetTech = aliasMap[data.treatment_method] || data.treatment_method;
+                    const matchInput = document.getElementById(`tech_${targetTech}_daily_disposal_mass_kg`);
+                    if (matchInput) {
+                        matchInput.value = Math.round(data.final_wet_mass_kg);
+                    }
+                    if (window.showSludgeToast) {
+                        window.showSludgeToast(`Linked simulation applied to ${targetTech} (${Math.round(data.final_wet_mass_kg)} kg cake/day).`, 'info');
+                    }
                 }
             })
             .catch(err => console.error("Error fetching simulation data:", err));
     });
+
+    function applyBenchmarkToTech(tech, data) {
+        const prefix = `tech_${tech}_`;
+        for (const [key, val] of Object.entries(data)) {
+            const inp = document.getElementById(`${prefix}${key}`);
+            if (inp) inp.value = val;
+        }
+        if (data.default_disposal_mass_kg !== undefined) {
+            const dispInp = document.getElementById(`${prefix}daily_disposal_mass_kg`);
+            if (dispInp) dispInp.value = data.default_disposal_mass_kg;
+        }
+        refreshCapexPreviews();
+    }
 
     // Benchmark Fill Handler
     document.querySelectorAll('.btn-fill-single').forEach(btn => {
@@ -515,11 +558,8 @@ document.addEventListener('DOMContentLoaded', function () {
             fetch(`/cost-analysis/api/benchmark/${encodeURIComponent(tech)}`)
                 .then(res => res.json())
                 .then(data => {
-                    const prefix = `tech_${tech}_`;
-                    for (const [key, val] of Object.entries(data)) {
-                        const inp = document.getElementById(`${prefix}${key}`);
-                        if (inp) inp.value = val;
-                    }
+                    applyBenchmarkToTech(tech, data);
+                    if (window.showSludgeToast) window.showSludgeToast(`Restored reference benchmarks for ${tech}.`, 'success');
                 });
         });
     });
@@ -530,15 +570,10 @@ document.addEventListener('DOMContentLoaded', function () {
                 const tech = cb.value;
                 fetch(`/cost-analysis/api/benchmark/${encodeURIComponent(tech)}`)
                     .then(res => res.json())
-                    .then(data => {
-                        const prefix = `tech_${tech}_`;
-                        for (const [key, val] of Object.entries(data)) {
-                            const inp = document.getElementById(`${prefix}${key}`);
-                            if (inp) inp.value = val;
-                        }
-                    });
+                    .then(data => applyBenchmarkToTech(tech, data));
             }
         });
+        if (window.showSludgeToast) window.showSludgeToast('Populated reference benchmarks for all selected technologies.', 'success');
     });
 });
 </script>

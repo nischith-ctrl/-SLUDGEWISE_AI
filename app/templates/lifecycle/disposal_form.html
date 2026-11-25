@@ -3,7 +3,7 @@
 {% block title %}Record Final Disposal Confirmation - SludgeWise AI{% endblock %}
 
 {% block content %}
-<div class="container-fluid px-4 py-4">
+<div class="py-1">
     <!-- Breadcrumb & Header -->
     <div class="row align-items-center mb-4">
         <div class="col-lg-8">
@@ -14,7 +14,7 @@
                 <span class="text-muted text-xs">/</span>
                 <span class="text-success text-xs fw-bold">Disposal Confirmation</span>
             </div>
-            <h3 class="fw-bold mb-1 text-white">Record Final Treatment / Disposal Confirmation</h3>
+            <h3 class="fw-bold mb-1 text-dark">Record Final Treatment / Disposal Confirmation</h3>
             <p class="text-muted mb-0 small">
                 Verify receiving facility authorization, upload weighbridge receipt and disposal certificate for regulatory closure.
             </p>
@@ -23,19 +23,19 @@
 
     <div class="row justify-content-center">
         <div class="col-lg-10">
-            <div class="card bg-darker border-secondary border-opacity-25 shadow-lg">
-                <div class="card-header bg-dark border-secondary border-opacity-25 py-3">
-                    <h6 class="mb-0 text-white fw-bold">
+            <div class="card border-0 shadow-sm shadow-lg">
+                <div class="card-header bg-white border-bottom py-3">
+                    <h6 class="mb-0 text-dark fw-bold">
                         <i class="bi bi-file-earmark-check text-success me-2"></i>Disposal &amp; Co-Processing Receipt Form
                     </h6>
                 </div>
                 <div class="card-body p-4">
                     <form action="{{ url_for('lifecycle.disposal_new') }}" method="POST" enctype="multipart/form-data">
                         <!-- Transport / Batch Association -->
-                        <div class="row g-3 mb-4 p-3 bg-dark rounded border border-secondary border-opacity-25">
+                        <div class="row g-3 mb-4 p-3 bg-light rounded border">
                             <div class="col-md-6">
                                 <label class="form-label text-xs text-muted fw-bold">Select Active Transport Consignment</label>
-                                <select name="transport_record_id" id="transport_record_id" class="form-select form-select-sm bg-darker text-white border-secondary">
+                                <select name="transport_record_id" id="transport_record_id" class="form-select form-select-sm bg-darker text-dark border-secondary">
                                     <option value="">-- Direct Batch Disposal (No Linked Transport) --</option>
                                     {% for t in eligible_transports %}
                                     <option value="{{ t.id }}" data-inv-id="{{ t.inventory_id }}" data-dest="{{ t.destination_facility }}" data-auth="{{ t.authorisation_details }}" data-mass="{{ t.transport_quantity_kg }}" {% if selected_trans_id and t.id == selected_trans_id %}selected{% endif %}>
@@ -46,7 +46,7 @@
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label text-xs text-muted fw-bold">Sludge Inventory Batch *</label>
-                                <select name="inventory_id" id="inventory_id" class="form-select form-select-sm bg-darker text-white border-secondary" required>
+                                <select name="inventory_id" id="inventory_id" class="form-select form-select-sm bg-darker text-dark border-secondary" required>
                                     <option value="">-- Choose Batch --</option>
                                     {% for inv in eligible_inventories %}
                                     <option value="{{ inv.id }}" data-mass="{{ inv.wet_mass_kg }}" {% if selected_inv_id and inv.id == selected_inv_id %}selected{% endif %}>
@@ -64,17 +64,17 @@
                         <div class="row g-3 mb-4">
                             <div class="col-md-6">
                                 <label class="form-label text-xs text-muted fw-bold">Authorised Facility Name *</label>
-                                <input type="text" name="facility_name" id="facility_name" class="form-control form-control-sm bg-dark text-white border-secondary" 
+                                <input type="text" name="facility_name" id="facility_name" class="form-control form-control-sm" 
                                        placeholder="e.g. Gujarat Enviro Infrastructure TSDF Facility" required>
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label text-xs text-muted fw-bold">Facility SPCB / CPCB Authorisation No. *</label>
-                                <input type="text" name="facility_authorisation" id="facility_authorisation" class="form-control form-control-sm bg-dark text-white border-secondary font-monospace" 
+                                <input type="text" name="facility_authorisation" id="facility_authorisation" class="form-control form-control-sm font-monospace" 
                                        placeholder="e.g. SPCB/AUTH/TSDF/2026/09" required>
                             </div>
                             <div class="col-12">
                                 <label class="form-label text-xs text-muted fw-bold">Facility Physical Address *</label>
-                                <input type="text" name="facility_address" class="form-control form-control-sm bg-dark text-white border-secondary" 
+                                <input type="text" name="facility_address" class="form-control form-control-sm" 
                                        placeholder="e.g. Plot 42-45, GIDC Industrial Estate, Ankleshwar, Gujarat - 393002" required>
                             </div>
                         </div>
@@ -86,7 +86,7 @@
                         <div class="row g-3 mb-4">
                             <div class="col-md-4">
                                 <label class="form-label text-xs text-muted fw-bold">Disposal / Treatment Method *</label>
-                                <select name="disposal_method" class="form-select form-select-sm bg-dark text-white border-secondary" required>
+                                <select name="disposal_method" class="form-select form-select-sm" required>
                                     {% for m in disposal_methods %}
                                     <option value="{{ m }}">{{ m }}</option>
                                     {% endfor %}
@@ -96,13 +96,13 @@
                                 <label class="form-label text-xs text-muted fw-bold">Net Quantity Received (kg) *</label>
                                 <div class="input-group input-group-sm">
                                     <input type="number" step="10" min="1" name="quantity_received_kg" id="quantity_received_kg" 
-                                           class="form-control bg-dark text-white border-secondary font-monospace" required>
+                                           class="form-control font-monospace" required>
                                     <span class="input-group-text bg-dark border-secondary text-muted">kg</span>
                                 </div>
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label text-xs text-muted fw-bold">Receiving Verification Officer *</label>
-                                <input type="text" name="receiving_officer" class="form-control form-control-sm bg-dark text-white border-secondary" 
+                                <input type="text" name="receiving_officer" class="form-control form-control-sm" 
                                        placeholder="e.g. Dr. K. M. Joshi (TSDF Quality Head)" required>
                             </div>
                         </div>
@@ -114,15 +114,15 @@
                         <div class="row g-3 mb-4">
                             <div class="col-md-6">
                                 <label class="form-label text-xs text-muted fw-bold">Upload Weighbridge Gross/Tare Slip (PDF/Image)</label>
-                                <input type="file" name="weighbridge_file" class="form-control form-control-sm bg-dark text-white border-secondary" accept=".pdf,.png,.jpg,.jpeg">
+                                <input type="file" name="weighbridge_file" class="form-control form-control-sm" accept=".pdf,.png,.jpg,.jpeg">
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label text-xs text-muted fw-bold">Upload Certified Disposal / Destruction Certificate (PDF/Image)</label>
-                                <input type="file" name="certificate_file" class="form-control form-control-sm bg-dark text-white border-secondary" accept=".pdf,.png,.jpg,.jpeg">
+                                <input type="file" name="certificate_file" class="form-control form-control-sm" accept=".pdf,.png,.jpg,.jpeg">
                             </div>
                             <div class="col-12">
                                 <label class="form-label text-xs text-muted fw-bold">Remarks / Co-Processing Batch Parameters</label>
-                                <textarea name="remarks" rows="2" class="form-control form-control-sm bg-dark text-white border-secondary" 
+                                <textarea name="remarks" rows="2" class="form-control form-control-sm" 
                                           placeholder="e.g. Co-processed in Raw Mill 2 as Alternative Fuel and Raw Material (AFR); calorific substitution achieved without emission exceedances."></textarea>
                             </div>
                         </div>

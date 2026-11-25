@@ -27,7 +27,7 @@
 <div class="row g-3 mb-4">
     <!-- Top Recommendation Banner Card -->
     <div class="col-12">
-        <div class="card border-0 shadow-lg rounded-4 overflow-hidden bg-gradient" style="background: linear-gradient(135deg, #064e3b 0%, #042f2e 100%);">
+        <div class="card border-0 shadow-lg rounded-4 overflow-hidden bg-gradient scada-dark-banner" style="background: linear-gradient(135deg, #064e3b 0%, #042f2e 100%);">
             <div class="card-body p-4 text-white">
                 <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
                     <div>
@@ -42,9 +42,17 @@
                         <h2 class="fw-bold text-white mb-2 tracking-wide display-6">
                             {{ evaluation_result.top_technology }}
                         </h2>
-                        <p class="text-white-50 text-sm mb-0" style="max-width: 750px;">
+                        <p class="text-white-50 text-sm mb-3" style="max-width: 750px;">
                             {{ evaluation_result.summary }}
                         </p>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a href="{{ url_for('ai_optimizer.index') }}" class="btn btn-sm btn-brand  fw-bold">
+                                <i class="bi bi-stars me-1"></i>Optimize Polymer &amp; Multi-Stage Train
+                            </a>
+                            <a href="{{ url_for('cost_analysis.index') }}" class="btn btn-sm btn-outline-light">
+                                <i class="bi bi-currency-rupee me-1"></i>Evaluate 5-Year TCO
+                            </a>
+                        </div>
                     </div>
 
                     <!-- Large Score Circle Badge -->
@@ -267,10 +275,28 @@
                     </div>
                 </div>
 
-                <!-- ML Ready Notice -->
-                <div class="mt-4 pt-3 border-top text-muted text-xxs d-flex align-items-center gap-2">
-                    <i class="bi bi-robot text-primary"></i>
-                    <span><strong>ML-Ready Intelligence Architecture:</strong> This decision matrix uses stoichiometric solids mass balances, CPCB boundaries, and rule trees. Parameter vectors are serialized for future unsupervised Bayesian and neural net hyper-tuning without refactoring.</span>
+                    <!-- ML Ready Notice -->
+                    <div class="mt-4 pt-3 border-top text-muted text-xxs d-flex align-items-center gap-2">
+                        <i class="bi bi-robot text-primary"></i>
+                        <span><strong>Hybrid Engineering + ML Integration:</strong> Pair this 10-criteria equipment selection with the <a href="{{ url_for('ai_optimizer.index') }}" class="text-brand fw-bold text-decoration-none">AI Polymer &amp; Multi-Stage Train Lab</a> for non-linear GBDT polymer dosing and Pareto TCO/Carbon synthesis.</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top-3 Multi-Criteria Radar Chart -->
+    <div class="col-12">
+        <div class="card border-0 shadow-sm rounded-3">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0 text-dark">
+                    <i class="bi bi-pentagon-half text-brand me-2"></i>10-Criteria Engineering Radar: Top 3 Contenders
+                </h6>
+                <span class="badge bg-light text-dark border text-xxs">Normalized 0–100 Profile</span>
+            </div>
+            <div class="card-body">
+                <div style="position: relative; height: 320px;">
+                    <canvas id="recRadarChart"></canvas>
                 </div>
             </div>
         </div>
@@ -419,6 +445,30 @@
                         </div>
                     </div>
 
+                    <!-- Collapsible 10-Criteria Custom Weights -->
+                    {% if default_weights and criteria_labels %}
+                    <div class="mb-3">
+                        <button class="btn btn-xs btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#customWeightsPanel">
+                            <i class="bi bi-sliders2-vertical me-1"></i>Customize 10 Decision Criteria Weights (Auto-Normalized to 100%)
+                        </button>
+                        <div class="collapse mt-2" id="customWeightsPanel">
+                            <div class="p-3 rounded bg-light border">
+                                <div class="row g-2">
+                                    {% for c_key, c_label in criteria_labels.items() %}
+                                    <div class="col-md-6 col-lg-4">
+                                        <div class="d-flex justify-content-between text-xxs mb-1">
+                                            <label class="fw-semibold text-dark">{{ c_label }}</label>
+                                            <span class="font-mono fw-bold text-primary" id="lbl_w_{{ c_key }}">{{ default_weights.get(c_key, 10) }}</span>
+                                        </div>
+                                        <input type="range" class="form-range" min="0" max="35" step="2.5" name="weight_{{ c_key }}" value="{{ default_weights.get(c_key, 10) }}" oninput="document.getElementById('lbl_w_{{ c_key }}').textContent = this.value">
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+
                     <div class="form-check mb-4">
                         <input class="form-check-input" type="checkbox" name="save_record" value="yes" id="saveCheck" checked>
                         <label class="form-check-label text-xs text-muted" for="saveCheck">
@@ -428,7 +478,7 @@
 
                     <div class="d-flex justify-content-end gap-2">
                         <a href="{{ url_for('recommendations.index') }}" class="btn btn-outline-secondary">Reset Form</a>
-                        <button type="submit" class="btn btn-brand fw-bold text-dark px-4 shadow-sm">
+                        <button type="submit" class="btn btn-brand fw-bold  px-4 shadow-sm">
                             <i class="bi bi-cpu me-1"></i>Run Recommendation Engine
                         </button>
                     </div>
@@ -541,7 +591,7 @@ document.addEventListener('DOMContentLoaded', function() {
     loadBtn.addEventListener('click', function() {
         const batchId = batchSelect.value;
         if (!batchId) {
-            alert('Please choose an existing sludge batch first.');
+            if (window.showSludgeToast) window.showSludgeToast('Please choose an existing sludge batch first.', 'warning');
             return;
         }
 
@@ -549,7 +599,7 @@ document.addEventListener('DOMContentLoaded', function() {
             .then(res => res.json())
             .then(data => {
                 if (data.error) {
-                    alert(data.error);
+                    if (window.showSludgeToast) window.showSludgeToast(data.error, 'danger');
                     return;
                 }
                 document.getElementById('inputPlantId').value = data.plant_id;
@@ -558,13 +608,47 @@ document.addEventListener('DOMContentLoaded', function() {
                 document.getElementById('inputMoisture').value = data.current_moisture_pct;
                 document.getElementById('inputDailySludge').value = data.daily_sludge_kg;
                 updateSolids();
-                alert(`Loaded Batch #${data.batch_code} parameters (${data.sludge_type}, ${data.daily_sludge_kg} kg/day) successfully!`);
+                if (window.showSludgeToast) window.showSludgeToast(`Loaded Batch #${data.batch_code} (${data.sludge_type}, ${data.daily_sludge_kg} kg/day)`, 'success');
             })
             .catch(err => {
                 console.error(err);
-                alert('Error fetching batch data.');
+                if (window.showSludgeToast) window.showSludgeToast('Error fetching batch data.', 'danger');
             });
     });
+
+    {% if evaluation_result %}
+    const radarCtx = document.getElementById('recRadarChart');
+    if (radarCtx) {
+        const critKeys = {{ evaluation_result.criteria_labels.keys() | list | tojson }};
+        const critNames = {{ evaluation_result.criteria_labels.values() | list | tojson }};
+        const top3 = {{ evaluation_result.ranked_technologies[:3] | tojson }};
+        const palette = [
+            { border: '#10b981', bg: 'rgba(16, 185, 129, 0.18)' },
+            { border: '#0284c7', bg: 'rgba(2, 132, 199, 0.14)' },
+            { border: '#f59e0b', bg: 'rgba(245, 158, 11, 0.12)' }
+        ];
+        new Chart(radarCtx, {
+            type: 'radar',
+            data: {
+                labels: critNames,
+                datasets: top3.map((t, idx) => ({
+                    label: `#${t.rank} ${t.name} (${t.score})`,
+                    data: critKeys.map(k => t.criterion_scores[k] || 0),
+                    borderColor: palette[idx].border,
+                    backgroundColor: palette[idx].bg,
+                    borderWidth: 2,
+                    pointRadius: 3
+                }))
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: { r: { min: 0, max: 100, ticks: { stepSize: 25, font: { size: 9 } }, pointLabels: { font: { size: 10 } } } },
+                plugins: { legend: { position: 'top' } }
+            }
+        });
+    }
+    {% endif %}
 });
 </script>
 {% endblock %}

@@ -143,6 +143,20 @@ REQUIRED_COST_FIELDS = [
     'daily_disposal_mass_kg', 'disposal_cost_per_kg', 'operating_days'
 ]
 
+TECHNOLOGY_BENCHMARK_ALIASES = {
+    'Gravity Thickening': 'Gravity Thickener',
+    'Solar Drying': 'Solar Sludge Drying'
+}
+
+
+def get_cost_benchmark(tech_name):
+    """Resolves a technology benchmark dictionary across simulator/recommendation naming aliases."""
+    if tech_name in TECHNOLOGY_COST_BENCHMARKS:
+        return TECHNOLOGY_COST_BENCHMARKS[tech_name]
+    mapped = TECHNOLOGY_BENCHMARK_ALIASES.get(tech_name)
+    return TECHNOLOGY_COST_BENCHMARKS.get(mapped) if mapped else None
+
+
 
 def format_inr(value):
     """Formats a numeric value as Indian Rupees (₹) with standard grouping."""
@@ -264,6 +278,20 @@ def calculate_technology_cost(data, daily_wet_sludge_kg=None, daily_dry_solids_k
     else:
         breakdown_pct = {k: 0.0 for k in ['electricity', 'chemical', 'labour', 'maintenance', 'transport', 'disposal']}
 
+    # 7. Multi-Year TCO (5-Year NPV at 10% discount), Payback Period & Carbon Intensity
+    five_year_total_cost = round(total_capex + (annual_opex * 5.0), 2)
+    five_year_npv = round(
+        total_capex + sum(annual_opex / ((1.10) ** yr) for yr in range(1, 6)),
+        2
+    )
+    baseline_raw_annual_disp = (wet_mass * max(1.60, disposal_cost_per_kg) * operating_days) if wet_mass > 0 else 0.0
+    annual_net_savings = baseline_raw_annual_disp - annual_opex
+    payback_months = round((total_capex / annual_net_savings) * 12.0, 1) if (total_capex > 0 and annual_net_savings > 0) else None
+    daily_carbon_kg_co2e = round(
+        (daily_electricity_kwh * 0.71) + (daily_chemical_kg * 2.4) + ((daily_disposal_mass_kg / 1000.0) * 85.0),
+        1
+    )
+
     return {
         'technology_name': data.get('technology_name', 'Unknown Technology'),
         'is_complete': is_complete,
@@ -292,6 +320,10 @@ def calculate_technology_cost(data, daily_wet_sludge_kg=None, daily_dry_solids_k
         'daily_opex': daily_opex,
         'annual_opex': annual_opex,
         'first_year_total_cost': first_year_total_cost,
+        'five_year_total_cost': five_year_total_cost,
+        'five_year_npv': five_year_npv,
+        'payback_months': payback_months,
+        'daily_carbon_kg_co2e': daily_carbon_kg_co2e,
         # Unit costs
         'cost_per_kg_wet_sludge': cost_per_kg_wet_sludge,
         'cost_per_kg_dry_solids': cost_per_kg_dry_solids,

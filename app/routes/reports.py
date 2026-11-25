@@ -3,7 +3,7 @@ SLUDGEWISE AI – Advanced Reporting Routes
 Industrial Sludge Analysis, Optimisation & Management
 """
 
-from flask import Blueprint, render_template, request, send_file, flash, redirect, url_for
+from flask import Blueprint, render_template, request, send_file, flash, redirect, url_for, session
 from flask_login import login_required, current_user
 from app.models import (
     Plant, SludgeBatch, WastewaterLog, LabAnalysis, HandlingIssue,
@@ -120,12 +120,14 @@ def index():
     Central Reports Hub: One-click PDF & Excel download for all 12 modules.
     """
     plants = Plant.query.all()
+    selected_plant_id = request.args.get('plant_id', type=int) or session.get('active_plant_id')
     batches = SludgeBatch.query.order_by(SludgeBatch.generation_date.desc()).all()
 
     return render_template(
         'reports/index.html',
         modules=MODULE_METADATA,
         plants=plants,
+        selected_plant_id=selected_plant_id,
         batches=batches
     )
 
@@ -137,7 +139,7 @@ def assessment_view():
     Interactive online view of the complete 16-section Sludge Management Assessment.
     """
     plants = Plant.query.all()
-    selected_plant_id = request.args.get('plant_id', type=int)
+    selected_plant_id = request.args.get('plant_id', type=int) or session.get('active_plant_id')
     plant = Plant.query.filter_by(id=selected_plant_id).first() if selected_plant_id else (plants[0] if plants else None)
 
     # 1. Sludge Generation Summary
@@ -151,10 +153,15 @@ def assessment_view():
     # 3. Handling Issues
     thickening_issues = HandlingIssue.query.filter_by(plant_id=plant.id, process_stage='Thickening').all() if plant else []
     dewatering_issues = HandlingIssue.query.filter_by(plant_id=plant.id, process_stage='Dewatering').all() if plant else []
-    drying_issues = HandlingIssue.query.filter_by(plant_id=plant.id, process_stage='Drying & Cake Storage').all() if plant else []
+    drying_issues = HandlingIssue.query.filter(
+        HandlingIssue.plant_id == plant.id,
+        HandlingIssue.process_stage.ilike('%Drying%')
+    ).all() if plant else []
 
-    # 4. Volume Reduction Simulation
-    ref_mass = gen_analysis['overall_stats']['total_wet_sludge_kg'] or 10000.0
+    # 4. Volume Reduction Simulation (using average daily wet sludge, not cumulative period total)
+    g_cnt = gen_analysis['overall_stats'].get('count', 0)
+    g_tot = gen_analysis['overall_stats'].get('total_wet_sludge_kg', 0.0)
+    ref_mass = round(g_tot / g_cnt, 1) if g_cnt > 0 and g_tot > 0 else 10000.0
     ref_moist = gen_analysis['overall_stats']['avg_moisture'] or 96.0
     vol_comp = compare_all_volume_reduction(initial_wet_mass_kg=ref_mass, initial_moisture_pct=ref_moist)
 

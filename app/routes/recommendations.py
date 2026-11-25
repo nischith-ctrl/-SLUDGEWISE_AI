@@ -1,6 +1,6 @@
 import json
 from datetime import datetime
-from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify
+from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, session
 from flask_login import login_required, current_user
 from app.models import (
     db, Plant, SludgeBatch, TreatmentTechnology, 
@@ -20,11 +20,17 @@ recommendations_bp = Blueprint('recommendations', __name__, url_prefix='/recomme
 @login_required
 def index():
     plants = Plant.query.all()
-    batches = SludgeBatch.query.order_by(SludgeBatch.generation_date.desc()).all()
-    history = RecommendationRecord.query.order_by(RecommendationRecord.created_at.desc()).all()
+    active_pid = session.get('active_plant_id')
+    batches_q = SludgeBatch.query
+    hist_q = RecommendationRecord.query
+    if active_pid:
+        batches_q = batches_q.filter_by(plant_id=active_pid)
+        hist_q = hist_q.filter_by(plant_id=active_pid)
+    batches = batches_q.order_by(SludgeBatch.generation_date.desc()).all()
+    history = hist_q.order_by(RecommendationRecord.created_at.desc()).all()
     technologies = TreatmentTechnology.query.all()
 
-    default_plant = current_user.plant or (plants[0] if plants else None)
+    default_plant = (db.session.get(Plant, active_pid) if active_pid else None) or current_user.plant or (plants[0] if plants else None)
 
     return render_template(
         'recommendations/index.html',
@@ -34,6 +40,8 @@ def index():
         technologies=technologies,
         tech_catalog=TREATMENT_TECHNOLOGIES_CATALOG,
         default_plant=default_plant,
+        default_weights=DEFAULT_CRITERIA_WEIGHTS,
+        criteria_labels=CRITERIA_LABELS,
         evaluation_result=None,
         mass_balance=None,
         form_params=None
@@ -166,6 +174,8 @@ def generate():
             technologies=technologies,
             tech_catalog=TREATMENT_TECHNOLOGIES_CATALOG,
             default_plant=db.session.get(Plant, plant_id),
+            default_weights=evaluation_result.get('weights_used', DEFAULT_CRITERIA_WEIGHTS),
+            criteria_labels=CRITERIA_LABELS,
             evaluation_result=evaluation_result,
             mass_balance=mass_balance,
             form_params=eval_params,

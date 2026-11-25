@@ -18,7 +18,7 @@
             <a href="{{ url_for('generation.analysis_view', plant_id=selected_plant_id) }}" class="btn btn-outline-primary fw-semibold shadow-sm">
                 <i class="bi bi-graph-up-arrow me-1"></i>Generation Analytics & Anomalies
             </a>
-            <a href="{{ url_for('generation.add') }}" class="btn btn-brand text-dark fw-bold shadow-sm">
+            <a href="{{ url_for('generation.add') }}" class="btn btn-brand  fw-bold shadow-sm">
                 <i class="bi bi-plus-circle me-1"></i>Log Daily Generation
             </a>
         </div>
@@ -159,6 +159,11 @@
                         </td>
                         <td class="text-end pe-3">
                             <div class="d-flex justify-content-end gap-1">
+                                <form method="POST" action="{{ url_for('generation.promote_to_batch', id=log.id) }}" title="Promote Daily Log to Tracked Custody Batch & Inventory">
+                                    <button type="submit" class="btn btn-xs btn-outline-brand">
+                                        <i class="bi bi-box-arrow-up-right me-1"></i>Batch
+                                    </button>
+                                </form>
                                 <a href="{{ url_for('generation.edit', id=log.id) }}" class="btn btn-xs btn-outline-primary" title="Edit">
                                     <i class="bi bi-pencil"></i>
                                 </a>

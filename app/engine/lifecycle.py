@@ -6,9 +6,9 @@ inspection safety monitoring, transportation dispatch validation, and end-to-end
 
 from datetime import datetime, date, timezone
 from app.models import (
-    db, StorageArea, SludgeInventory, StorageAssignment, 
+    db, Plant, StorageArea, SludgeInventory, StorageAssignment, 
     StorageInspection, TransportRecord, TransportStatusHistory, 
-    DisposalRecord, SludgeBatch, UploadedDocument
+    DisposalRecord, SludgeBatch, DewateringLog, UploadedDocument
 )
 
 # Valid transport status transitions
@@ -61,6 +61,9 @@ def assign_batch_to_storage(inventory_id, storage_area_id, quantity_kg, operator
 
     if not area.is_active:
         return {'error': f'Storage area {area.area_code} is currently inactive or decommissioned.'}
+
+    if inventory.current_storage_area_id == area.id and inventory.storage_status == 'In Storage':
+        return {'error': f'Batch is already stored in {area.area_code}. Use Internal Transfer to relocate between bays.'}
 
     # Capacity check: Prevent storing more sludge than available capacity
     available = area.available_capacity_kg
@@ -460,10 +463,11 @@ def record_final_disposal_confirmation(inventory_id, form_data, user_name='EHS O
     if transport_id:
         t_rec = db.session.get(TransportRecord, transport_id)
         if t_rec and t_rec.current_status != 'Delivered':
+            prev_t_status = t_rec.current_status
             t_rec.current_status = 'Delivered'
             h_entry = TransportStatusHistory(
                 transport_record_id=t_rec.id,
-                previous_status=t_rec.current_status,
+                previous_status=prev_t_status,
                 new_status='Delivered',
                 updated_by=user_name,
                 location_checkpoint=f"Receiving Facility ({facility_name})",
@@ -655,3 +659,145 @@ def get_batch_lifecycle_timeline(batch_id):
         'stages': stages,
         'current_status': batch.status
     }
+
+
+def create_batch_with_inventory(
+    plant_id,
+    sludge_type='Primary Chemical Sludge',
+    initial_volume_m3=25.0,
+    initial_solids_pct=3.5,
+    cake_solids_pct=32.0,
+    wet_cake_mass_kg=None,
+    ph=7.2,
+    hazardous_class='Under Evaluation',
+    storage_area_id=None,
+    equipment_type='Plate & Frame Filter Press',
+    operator_name='Plant Operator',
+    generation_date=None,
+    batch_code=None,
+    notes=None
+):
+    """
+    Atomically registers a new SludgeBatch, optional DewateringLog, SludgeInventory record,
+    and optional initial StorageAssignment (connecting the Generation -> Dewatering -> Storage spine).
+    """
+    import uuid
+    plant = db.session.get(Plant, int(plant_id)) if plant_id else Plant.query.first()
+    if not plant:
+        return {'error': 'Selected industrial facility was not found.'}
+
+    try:
+        vol_m3 = float(initial_volume_m3)
+        init_ds_pct = float(initial_solids_pct)
+        target_cake_ds = float(cake_solids_pct) if cake_solids_pct else init_ds_pct
+        ph_val = float(ph or 7.2)
+    except (ValueError, TypeError):
+        return {'error': 'Invalid numeric sludge volume, solids percentage, or pH.'}
+
+    if vol_m3 <= 0 or not (0.2 <= init_ds_pct <= 98.0):
+        return {'error': 'Sludge volume must be > 0 m³ and solids percentage between 0.2% and 98.0%.'}
+
+    target_cake_ds = max(init_ds_pct, min(95.0, target_cake_ds))
+    gen_dt = generation_date or date.today()
+
+    if not batch_code:
+        prefix = plant.code.split('-')[0].upper() if plant.code else 'ETP'
+        batch_code = f"{prefix}-{gen_dt.strftime('%Y%m%d')}-{uuid.uuid4().hex[:4].upper()}"
+
+    if SludgeBatch.query.filter_by(batch_code=batch_code).first():
+        batch_code = f"{batch_code}-{uuid.uuid4().hex[:3].upper()}"
+
+    # Conserved dry solids mass (assuming 1,020 kg/m³ raw slurry density unless explicit cake mass given)
+    raw_wet_kg = vol_m3 * 1020.0
+    conserved_ds_kg = round(raw_wet_kg * (init_ds_pct / 100.0), 2)
+    if wet_cake_mass_kg is not None and float(wet_cake_mass_kg) > 0:
+        final_wet_kg = round(float(wet_cake_mass_kg), 1)
+        conserved_ds_kg = round(final_wet_kg * (target_cake_ds / 100.0), 2)
+    else:
+        final_wet_kg = round(conserved_ds_kg / (target_cake_ds / 100.0), 1)
+
+    final_moisture_pct = round(max(0.0, 100.0 - target_cake_ds), 1)
+
+    # Validate storage bay capacity BEFORE creating records if bay selected
+    area = None
+    if storage_area_id:
+        area = db.session.get(StorageArea, int(storage_area_id))
+        if not area or not area.is_active:
+            return {'error': 'Selected storage bay is not active or does not exist.'}
+        if final_wet_kg > area.available_capacity_kg:
+            return {
+                'error': (
+                    f'Storage Capacity Exceeded: Bay {area.area_code} only has '
+                    f'{area.available_capacity_kg:,.1f} kg free capacity (required: {final_wet_kg:,.1f} kg).'
+                )
+            }
+
+    batch = SludgeBatch(
+        batch_code=batch_code,
+        plant_id=plant.id,
+        generation_date=gen_dt,
+        sludge_type=sludge_type,
+        initial_volume_m3=round(vol_m3, 2),
+        initial_solids_pct=round(init_ds_pct, 2),
+        initial_tss_mg_l=round(init_ds_pct * 10000.0, 0),
+        ph=round(ph_val, 2),
+        status='Stored' if area else ('Dewatered' if target_cake_ds > init_ds_pct + 2.0 else 'Generated'),
+        hazardous_class=hazardous_class or 'Under Evaluation',
+        notes=notes or f"Registered by {operator_name}"
+    )
+    db.session.add(batch)
+    db.session.flush()
+
+    if target_cake_ds > init_ds_pct + 2.0 and equipment_type:
+        dew_log = DewateringLog(
+            batch_id=batch.id,
+            operator_name=operator_name,
+            equipment_type=equipment_type,
+            polymer_dose_kg_t_ds=4.2,
+            final_cake_solids_pct=round(target_cake_ds, 1),
+            cake_produced_tons=round(final_wet_kg / 1000.0, 2),
+            filtrate_turbidity_ntu=38.0,
+            energy_kwh=round((conserved_ds_kg * 0.08), 1),
+            operating_cost_inr=round((conserved_ds_kg / 1000.0) * 4.2 * 180.0 + (conserved_ds_kg * 0.08 * 8.5), 2)
+        )
+        db.session.add(dew_log)
+
+    inventory = SludgeInventory(
+        plant_id=plant.id,
+        batch_id=batch.id,
+        current_storage_area_id=area.id if area else None,
+        wet_mass_kg=final_wet_kg,
+        moisture_pct=final_moisture_pct,
+        dry_solids_kg=conserved_ds_kg,
+        storage_status='In Storage' if area else 'Awaiting Bay Assignment',
+        disposal_status='Stored',
+        last_updated=datetime.now(timezone.utc)
+    )
+    db.session.add(inventory)
+    db.session.flush()
+
+    if area:
+        area.current_quantity_kg = round(area.current_quantity_kg + final_wet_kg, 1)
+        assign = StorageAssignment(
+            inventory_id=inventory.id,
+            storage_area_id=area.id,
+            action_type='Initial Storage',
+            quantity_kg=final_wet_kg,
+            start_date=gen_dt,
+            operator_name=operator_name,
+            notes=f"Initial batch registration into {area.area_code}",
+            created_at=datetime.now(timezone.utc)
+        )
+        db.session.add(assign)
+
+    db.session.commit()
+    return {
+        'success': True,
+        'batch_id': batch.id,
+        'batch_code': batch.batch_code,
+        'inventory_id': inventory.id,
+        'wet_mass_kg': final_wet_kg,
+        'dry_solids_kg': conserved_ds_kg,
+        'message': f"Batch {batch.batch_code} ({final_wet_kg:,.1f} kg @ {target_cake_ds:.1f}% DS) registered in custody ledger."
+    }
+

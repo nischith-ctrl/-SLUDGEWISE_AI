@@ -818,9 +818,85 @@ def interpret_characterisation(analysis, custom_limits=None):
     
     compliance_classification = "Hazardous Waste (CPCB Schedule II / HOWM Rules 2016)" if is_hazardous else "Non-Hazardous Industrial Bio-Solids"
 
+    # 3-Gate Statutory Evaluation under CPCB / HOWM Rules 2016
+    batch_obj = getattr(analysis, 'batch', None)
+    plant_obj = getattr(analysis, 'plant', None)
+    sludge_stream_name = getattr(batch_obj, 'sludge_type', '') or ''
+    primary_treat_name = getattr(plant_obj, 'primary_treatment', '') or ''
+    industry_name = getattr(plant_obj, 'industry_type', '') or ''
+
+    is_sched1_chemical_origin = any(
+        kw in (sludge_stream_name + ' ' + primary_treat_name).lower()
+        for kw in ('chemical', 'coagulation', 'alum', 'ferric', 'fecl', 'pac', 'fenton', 'lime', 'precipitat')
+    ) and not any(kw in industry_name.lower() for kw in ('dairy', 'food', 'agro', 'municipal'))
+
+    # Schedule II Class B Total Threshold Limit Concentration (TTLC, mg/kg dry weight)
+    sched2_class_b_breaches = []
+    for label, val, ttlc in [
+        ('Chromium (Cr)', cr, 5000.0),
+        ('Lead (Pb)', pb, 5000.0),
+        ('Cadmium (Cd)', cd, 50.0),
+        ('Nickel (Ni)', ni, 5000.0),
+        ('Arsenic (As)', as_val, 50.0),
+        ('Zinc (Zn)', zn, 20000.0),
+        ('Copper (Cu)', cu, 5000.0),
+    ]:
+        if val >= ttlc:
+            sched2_class_b_breaches.append(f"{label}: {val} >= {ttlc:g} mg/kg")
+
+    if calorific_value_kcal_kg >= 1500.0:
+        gate3_pathway = "Rule 9 Utilization: Cement Kiln AFR Co-Processing (Preferred over Landfill)"
+        gate3_badge = "success"
+    elif not is_hazardous and not is_sched1_chemical_origin and organic_fraction_pct >= 45.0:
+        gate3_pathway = "SWM / FCO Bio-SolidsValorization: Composting or Anaerobic Biomethanation"
+        gate3_badge = "info"
+    else:
+        gate3_pathway = "Authorised TSDF Secured Landfill (SLF) with Form 10 Manifest"
+        gate3_badge = "warning" if not is_hazardous else "danger"
+
+    three_gate_howm = {
+        'gate1_schedule_i': {
+            'title': 'Gate 1: Schedule I Process Origin (Entry 35.3)',
+            'triggered': is_sched1_chemical_origin,
+            'status': 'Schedule I Stream 35.3 (Chemical ETP Sludge)' if is_sched1_chemical_origin else 'Biological / Non-Listed Origin Stream',
+            'detail': (
+                'Generated from physicochemical coagulation/flocculation of industrial effluent (Schedule I, S.No. 35.3). '
+                'Requires SPCB authorization unless explicitly de-listed via certified NABL TCLP dossier.'
+                if is_sched1_chemical_origin else
+                'Biological / food-agro treatment sludge; governed by Schedule II concentration & TCLP leachate thresholds.'
+            )
+        },
+        'gate2_schedule_ii': {
+            'title': 'Gate 2: Schedule II Class A (TCLP) & Class B (TTLC) + Eco-Screening',
+            'tclp_pass': bool(tclp_pass),
+            'eco_screening_exceeded': len(heavy_metal_exceedances) > 0,
+            'class_b_ttlc_exceeded': len(sched2_class_b_breaches) > 0,
+            'status': (
+                'Failed TCLP / Toxic Thresholds (Hazardous)'
+                if is_hazardous else 'Passes TCLP & CPCB Eco-Safe Bio-Solids Screening'
+            ),
+            'detail': (
+                f"TCLP Leachate: {'PASS' if tclp_pass else 'FAIL'}. "
+                f"Eco-Safe Bio-Solids Screening: {len(heavy_metal_exceedances)} exceedance(s). "
+                f"Schedule II Class B TTLC Ceiling: {'BREACHED (' + ', '.join(sched2_class_b_breaches) + ')' if sched2_class_b_breaches else 'Within statutory ceiling'}."
+            )
+        },
+        'gate3_rule9_pathway': {
+            'title': 'Gate 3: HOWM Rule 9 Hierarchy & Approved Pathway',
+            'pathway': gate3_pathway,
+            'badge': gate3_badge,
+            'afr_eligible': calorific_value_kcal_kg >= 1500.0,
+            'detail': (
+                f"Net Calorific Value = {calorific_value_kcal_kg:,.0f} kcal/kg (Rule 9 AFR threshold: 1,500 kcal/kg). "
+                f"Current Dry Solids = {total_solids_pct:.1f}% DS."
+            )
+        }
+    }
+
     return {
         'is_hazardous': is_hazardous,
         'compliance_classification': compliance_classification,
+        'three_gate_howm': three_gate_howm,
         'evaluated_parameters': evaluated_params,
         'exceeded_parameters': exceeded_params,
         'elevated_parameters': elevated_params,

@@ -1,0 +1,56 @@
+# ==============================================================================
+# SLUDGEWISE AI — Production & Hackathon Git Ignore Configuration
+# ==============================================================================
+
+# 1. Environment Variables & Secrets (NEVER commit real keys; keep .env.example)
+.env
+.env.*
+*.env
+!.env.example
+*.pem
+*.key
+
+# 2. Python Bytecode, Packaging & Virtual Environments
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+ENV/
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# 3. Databases, SQLite Journals & Local Instance State
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+*.db-wal
+*.db-shm
+instance/
+
+# 4. Runtime User Uploads & Temporary Generated Certificates
+app/static/uploads/reports/*
+!app/static/uploads/reports/.gitkeep
+*_test_cert.pdf
+SAMPLE_CERT_*.pdf
+
+# 5. Automated Testing, Coverage & Logs
+.pytest_cache/
+.coverage
+htmlcov/
+*.log
+
+# 6. OS & Editor Metadata
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.swp
+*~

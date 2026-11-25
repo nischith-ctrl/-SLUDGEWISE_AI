@@ -30,7 +30,7 @@
 <div class="row g-3 mb-4">
     <!-- Main Result Callout Banner -->
     <div class="col-12">
-        <div class="card border-0 shadow-lg rounded-4 overflow-hidden" style="background: linear-gradient(135deg, #064e3b 0%, #022c22 100%);">
+        <div class="card border-0 shadow-lg rounded-4 overflow-hidden scada-dark-banner" style="background: linear-gradient(135deg, #064e3b 0%, #022c22 100%);">
             <div class="card-body p-4 text-white">
                 <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
                     <div>
@@ -106,6 +106,45 @@
             <span class="text-xs text-primary text-uppercase fw-bold">Water Extracted</span>
             <div class="fs-3 fw-bold text-primary font-mono mt-1">{{ simulation_result.water_removed_kg }} <span class="fs-6 text-muted fw-normal">kg</span></div>
             <div class="text-xxs text-muted mt-2">Filtrate / centrate return stream</div>
+        </div>
+    </div>
+
+    <!-- Visual Process Mass-Balance Flow Split -->
+    <div class="col-12">
+        <div class="card border-0 shadow-sm rounded-3 p-3 bg-white">
+            <div class="text-xxs text-uppercase fw-bold text-muted mb-2">
+                <i class="bi bi-bezier2 text-brand me-1"></i>Closed-Loop Solids Mass Balance (DS In = DS Out = {{ simulation_result.dry_solids_kg }} kg DS)
+            </div>
+            <div class="row g-2 align-items-center text-center">
+                <div class="col-md-3">
+                    <div class="flow-node">
+                        <div class="text-xxs text-muted fw-bold">1. RAW SLURRY INFLOW</div>
+                        <div class="fw-bold font-mono text-dark">{{ simulation_result.initial_wet_mass_kg }} kg</div>
+                        <div class="text-xxs text-muted">{{ simulation_result.initial_solids_pct }}% DS &bull; {{ simulation_result.initial_water_kg }} kg H₂O</div>
+                    </div>
+                </div>
+                <div class="col-md-1 text-muted fs-4 d-none d-md-block">&rarr;</div>
+                <div class="col-md-3">
+                    <div class="flow-node flow-node-accent bg-light">
+                        <div class="text-xxs text-brand fw-bold">2. {{ simulation_result.treatment_method|upper }}</div>
+                        <div class="fw-bold text-dark text-sm">Target {{ simulation_result.target_solids_pct }}% DS</div>
+                        <div class="text-xxs text-success">100% Solids Conserved</div>
+                    </div>
+                </div>
+                <div class="col-md-1 text-muted fs-4 d-none d-md-block">&rarr;</div>
+                <div class="col-md-4">
+                    <div class="d-flex flex-column gap-2">
+                        <div class="p-2 rounded bg-primary-subtle border border-primary-subtle d-flex justify-content-between align-items-center text-xs">
+                            <span><i class="bi bi-arrow-return-left me-1 text-primary"></i><strong>Filtrate to Headworks:</strong></span>
+                            <span class="font-mono fw-bold text-primary">{{ simulation_result.water_removed_kg }} kg H₂O</span>
+                        </div>
+                        <div class="p-2 rounded bg-warning-subtle border border-warning-subtle d-flex justify-content-between align-items-center text-xs">
+                            <span><i class="bi bi-box-seam me-1 text-warning-emphasis"></i><strong>Cake to Custody Bay:</strong></span>
+                            <span class="font-mono fw-bold text-dark">{{ simulation_result.final_wet_mass_kg }} kg (-{{ simulation_result.mass_reduction_pct }}%)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 </div>
@@ -240,7 +279,7 @@
                         <div class="row align-items-center g-2">
                             <div class="col-md-4">
                                 <label class="form-label text-xs fw-bold text-dark text-uppercase mb-1">
-                                    <i class="bi bi-box-arrow-in-down-left text-primary me-1"></i>Load Batch Telemetry (Phase 2):
+                                    <i class="bi bi-box-arrow-in-down-left text-primary me-1"></i>Load Batch Telemetry:
                                 </label>
                                 <span class="d-block text-xxs text-muted">Auto-populates mass, moisture, and solids</span>
                             </div>
@@ -335,7 +374,7 @@
                         <a href="{{ url_for('simulator.index') }}" class="btn btn-outline-secondary">
                             <i class="bi bi-arrow-counterclockwise me-1"></i>Reset Form
                         </a>
-                        <button type="submit" class="btn btn-brand fw-bold text-dark px-4 shadow-sm">
+                        <button type="submit" class="btn btn-brand fw-bold  px-4 shadow-sm">
                             <i class="bi bi-play-fill me-1"></i>Run Volume Reduction Simulation
                         </button>
                     </div>
@@ -441,11 +480,11 @@ document.addEventListener('DOMContentLoaded', function() {
     moistureInput.addEventListener('input', updateSolids);
     updateSolids();
 
-    // Auto-fill from Phase 2 batch
+    // Auto-fill from batch telemetry
     loadBtn.addEventListener('click', function() {
         const batchId = batchSelect.value;
         if (!batchId) {
-            alert('Please choose an existing sludge batch first.');
+            if (window.showSludgeToast) window.showSludgeToast('Please choose an existing sludge batch first.', 'warning');
             return;
         }
 
@@ -453,7 +492,7 @@ document.addEventListener('DOMContentLoaded', function() {
             .then(res => res.json())
             .then(data => {
                 if (data.error) {
-                    alert(data.error);
+                    if (window.showSludgeToast) window.showSludgeToast(data.error, 'danger');
                     return;
                 }
                 document.getElementById('simPlantId').value = data.plant_id;
@@ -461,11 +500,11 @@ document.addEventListener('DOMContentLoaded', function() {
                 document.getElementById('simInitialMass').value = data.initial_mass_kg;
                 document.getElementById('simMoistureInput').value = data.current_moisture_pct;
                 updateSolids();
-                alert(`Loaded Batch #${data.batch_code} telemetry (${data.initial_mass_kg} kg wet, ${data.current_moisture_pct}% moisture) successfully!`);
+                if (window.showSludgeToast) window.showSludgeToast(`Loaded Batch #${data.batch_code} (${data.initial_mass_kg} kg wet, ${data.current_moisture_pct}% moisture)`, 'success');
             })
             .catch(err => {
                 console.error(err);
-                alert('Error fetching batch telemetry.');
+                if (window.showSludgeToast) window.showSludgeToast('Error fetching batch telemetry.', 'danger');
             });
     });
 

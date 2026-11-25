@@ -1,0 +1,413 @@
+{% extends "base.html" %}
+
+{% block title %}3D Plant Digital Twin &amp; Predictive Time-Machine | SLUDGEWISE AI{% endblock %}
+
+{% block head %}
+<script type="importmap">
+{
+    "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+}
+</script>
+{% endblock %}
+
+{% block content %}
+<!-- Clean Compact Page Header -->
+<div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-2 mb-3">
+    <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+            <span class="font-mono text-xxs fw-bold text-uppercase px-2 py-1 rounded bg-white border text-secondary">
+                {{ twin_state.facility.code }} &bull; {{ twin_state.facility.industry_type }}
+            </span>
+            <span class="font-mono text-xxs text-muted">
+                10-Stage Hydraulic &amp; Dewatering Digital Twin &bull; IS-2379 Piping
+            </span>
+        </div>
+        <h4 class="fw-bold text-dark mb-0">
+            Interactive 3D Sludge Management Infrastructure &amp; Predictive Consequence Simulator
+        </h4>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <a href="{{ url_for('worker_guardian.index') }}" class="btn btn-sm btn-outline-secondary bg-white">
+            <i class="bi bi-shield-exclamation text-warning me-1"></i>Field Worker Safety HUD
+        </a>
+        <a href="{{ url_for('ai_optimizer.index') }}" class="btn btn-sm btn-brand">
+            <i class="bi bi-sliders2-vertical me-1"></i>Polymer &amp; Train Lab
+        </a>
+    </div>
+</div>
+
+<!-- Main 3D Engineering Workstation + Right Asset Inspector (ZERO Overlapping Canvas Panels!) -->
+<div class="row g-3 mb-4">
+    <div class="col-xl-9">
+        <div class="twin-frame" id="twinWorkstationFrame">
+            <!-- 1. Docked Top Engineering Toolbar (Above Canvas — Never Occludes 3D!) -->
+            <div class="twin-topbar d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div class="d-flex flex-wrap align-items-center gap-1" id="scenarioPresetBtns">
+                    <span class="text-xxs font-mono text-secondary-light me-1">SCENARIO:</span>
+                    {% for key, sc in scenarios.items() %}
+                    <button type="button" class="twin-cam-chip scen-btn {% if key == 'live_bau' %}active{% endif %}" data-scen="{{ key }}">
+                        {{ sc.badge }}
+                    </button>
+                    {% endfor %}
+                </div>
+
+                <div class="d-flex flex-wrap align-items-center gap-1">
+                    <button type="button" class="twin-cam-chip active" id="btnToggleLabels" title="Toggle 3D Equipment Callout Tags">
+                        <i class="bi bi-tag me-1"></i>Tags
+                    </button>
+                    <button type="button" class="twin-cam-chip" id="btnToggleXray" title="X-Ray Cutaway: See Inside Clarifier Scrapers &amp; Sheds">
+                        <i class="bi bi-layers-half me-1"></i>X-Ray Cutaway
+                    </button>
+                    <button type="button" class="twin-cam-chip active" id="btnTogglePipes" title="Toggle Overhead Color-Coded Pipe Rack">
+                        <i class="bi bi-bezier2 me-1"></i>Pipe Rack
+                    </button>
+                    <button type="button" class="twin-cam-chip" id="btnFullscreenTwin" title="Fullscreen 3D Workstation">
+                        <i class="bi bi-arrows-fullscreen"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2. Docked Camera Station Selector Strip -->
+            <div class="px-3 py-1 d-flex flex-wrap align-items-center justify-content-between gap-2" style="background: #09101d; border-bottom: 1px solid #1e293b;">
+                <div class="d-flex flex-wrap align-items-center gap-1">
+                    <span class="text-xxs font-mono text-secondary-light me-1">CAMERA:</span>
+                    <button class="twin-cam-chip active cam-btn" data-cam="overview">1. Full Plant</button>
+                    <button class="twin-cam-chip cam-btn" data-cam="inlet">2. Bar Screen &amp; Sump</button>
+                    <button class="twin-cam-chip cam-btn" data-cam="equalization">3. EQ &amp; Flash/Floc</button>
+                    <button class="twin-cam-chip cam-btn" data-cam="clarifier">4. Clarifier &amp; OCEMS</button>
+                    <button class="twin-cam-chip cam-btn" data-cam="thickener">5. Thickener &amp; Lime Skid</button>
+                    <button class="twin-cam-chip cam-btn" data-cam="dewatering">6. Filter Press Mezzanine</button>
+                    <button class="twin-cam-chip cam-btn" data-cam="storage">7. Storage Sheds</button>
+                    <button class="twin-cam-chip cam-btn" data-cam="worker">8. Patrol Worker</button>
+                </div>
+                <div class="d-none d-md-flex align-items-center gap-3 text-xxs font-mono text-secondary-light">
+                    <span><span style="color:#b45309;">&#9632;</span> Sludge Line</span>
+                    <span><span style="color:#0ea5e9;">&#9632;</span> Filtrate Return</span>
+                    <span><span style="color:#22d3ee;">&#9632;</span> Polymer/Lime</span>
+                </div>
+            </div>
+
+            <!-- 3. 100% Unobstructed 3D WebGL Canvas + Crisp Projected Equipment Tags -->
+            <div class="twin-stage">
+                <div id="threeTwinCanvas" class="w-100 h-100"></div>
+                <div id="twinPinLayer" class="twin-pin-layer"></div>
+            </div>
+
+            <!-- 4. Docked Bottom Time-Machine & NVIDIA NIM Scenario Bar (Outside Canvas — Zero Occlusion!) -->
+            <div class="twin-dock-footer twin-dark-bar">
+                <div class="row g-3 align-items-center mb-2">
+                    <div class="col-lg-5">
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <button type="button" class="btn btn-xs btn-brand px-3 py-1" id="btnPlayTimeline">
+                                <i class="bi bi-play-fill me-1"></i>Play Forecast
+                            </button>
+                            <span class="pulse-dot" id="hudStatusDot"></span>
+                            <span class="font-mono text-xs fw-bold text-white" id="lblActiveStep">LIVE NOW (Verified DB)</span>
+                        </div>
+                        <input type="range" class="form-range mb-1" min="0" max="5" step="1" value="0" id="timelineSlider">
+                        <div class="d-flex justify-content-between text-xxs text-secondary-light font-mono">
+                            <span>NOW</span>
+                            <span>+6h</span>
+                            <span>+24h</span>
+                            <span>+72h</span>
+                            <span>+7d</span>
+                            <span>+30d</span>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-7">
+                        <div class="row g-2 text-center font-mono">
+                            <div class="col-3">
+                                <div class="p-2 rounded" style="background:#131d31; border:1px solid #24324a;">
+                                    <div class="text-xxs text-secondary-light">CAKE DRYNESS</div>
+                                    <div class="text-sm fw-bold text-brand mt-1" id="hudCakeDs">--% DS</div>
+                                </div>
+                            </div>
+                            <div class="col-3">
+                                <div class="p-2 rounded" style="background:#131d31; border:1px solid #24324a;">
+                                    <div class="text-xxs text-secondary-light">YARD FILL</div>
+                                    <div class="text-sm fw-bold text-info mt-1" id="hudYardUtil">--%</div>
+                                </div>
+                            </div>
+                            <div class="col-3">
+                                <div class="p-2 rounded" style="background:#131d31; border:1px solid #24324a;">
+                                    <div class="text-xxs text-secondary-light">SUMP H₂S PEAK</div>
+                                    <div class="text-sm fw-bold text-warning mt-1" id="hudH2SPpm">-- ppm</div>
+                                </div>
+                            </div>
+                            <div class="col-3">
+                                <div class="p-2 rounded" style="background:#131d31; border:1px solid #24324a;">
+                                    <div class="text-xxs text-secondary-light">CUM. OPEX</div>
+                                    <div class="text-sm fw-bold text-white mt-1" id="hudCumCost">₹--</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Inline Natural-Language NVIDIA NIM Scenario Simulator + Active Physics Narrative -->
+                <div class="row g-2 align-items-center pt-2" style="border-top: 1px solid #1e293b;">
+                    <div class="col-lg-6">
+                        <div class="text-xxs text-secondary-light">
+                            <strong class="text-brand me-1" id="hudHorizonTitle">LIVE VERIFIED:</strong>
+                            <span id="hudScenarioNarrative">{{ twin_state.scenario.narrative }}</span>
+                        </div>
+                    </div>
+                    <div class="col-lg-6">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text border-0 font-mono text-xxs" style="background:#162238; color:#34d399;">
+                                <i class="bi bi-stars me-1"></i>NIM What-If
+                            </span>
+                            <input type="text" id="nimWhatIfInput" class="form-control form-control-sm border-0 text-white"
+                                   style="background:#131d31; color:#f8fafc;"
+                                   placeholder="Describe a plant event (e.g. 'Monsoon storm while dyeing flow surges 50%')">
+                            <button class="btn btn-brand btn-sm" type="button" id="btnRunNimWhatIf">
+                                Simulate in 3D
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Selected 3D Equipment Faceplate + Rule 9 Circular Economy -->
+    <div class="col-xl-3 d-flex flex-column gap-3">
+        <div class="card flex-grow-1">
+            <div class="card-header bg-industrial-dark py-3">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="text-xxs font-mono text-brand fw-bold">SELECTED 3D UNIT</span>
+                    <span class="badge bg-success text-xxs" id="fpStatus">{{ twin_state.equipment_nodes[6].status }}</span>
+                </div>
+                <h6 class="fw-bold mb-0 text-white" id="fpTitle">{{ twin_state.equipment_nodes[6].title }}</h6>
+            </div>
+            <div class="card-body p-3 d-flex flex-column justify-content-between">
+                <div>
+                    <div class="text-xxs font-semibold text-muted mb-2" id="fpStage">{{ twin_state.equipment_nodes[6].stage }}</div>
+                    <div id="fpMetricsList" class="border rounded-2 mb-3">
+                        {% for mk, mv in twin_state.equipment_nodes[6].metrics.items() %}
+                        <div class="d-flex justify-content-between p-2 border-bottom text-xs">
+                            <span class="text-muted">{{ mk }}</span>
+                            <strong class="font-mono text-dark">{{ mv }}</strong>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="p-2 px-3 rounded-2 bg-light border text-xs text-secondary" id="fpSopHint">
+                    <strong class="text-dark d-block mb-1">Process Engineering Note</strong>
+                    {{ twin_state.equipment_nodes[6].sop_hint }}
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="text-xxs font-mono fw-bold text-uppercase text-muted">CPCB Rule 9 &amp; CCTS Credits</span>
+                    <i class="bi bi-recycle text-brand"></i>
+                </div>
+                <div class="text-xs fw-bold text-dark mb-2" id="circRouteTxt">{{ twin_state.circular_economy.recommended_circular_route }}</div>
+                <div class="d-flex justify-content-between text-xs border-top pt-2">
+                    <span class="text-muted">Avoided GHG</span>
+                    <strong class="font-mono text-brand" id="circCo2Txt">{{ twin_state.circular_economy.avoided_tco2e_yr }} tCO₂e/yr</strong>
+                </div>
+                <div class="d-flex justify-content-between text-xs mt-1">
+                    <span class="text-muted">India CCTS Value</span>
+                    <strong class="font-mono text-dark" id="circInrTxt">₹{{ "{:,.0f}".format(twin_state.circular_economy.india_ccts_carbon_credit_inr_yr) }}/yr</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Verified Storage Infrastructure Table Synced to Active Time-Machine Horizon -->
+<div class="card mb-3">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0 text-dark">
+            <i class="bi bi-building-check text-brand me-2"></i>Verified Storage Sheds &amp; Drying Yards at Selected Forecast Horizon
+        </h6>
+        <span class="font-mono text-xxs text-muted">Synced with 3D Portal-Frame Sheds &amp; Bunds</span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th class="ps-3">Bay Tag</th>
+                        <th>Civil Structure &amp; Roof</th>
+                        <th>Projected Sludge Mass</th>
+                        <th>Capacity Utilization</th>
+                        <th>Bund Leachate</th>
+                        <th class="pe-3">HOWM Rule 8 (90-Day Limit)</th>
+                    </tr>
+                </thead>
+                <tbody id="bayForecastTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script type="module">
+import { SludgeWisePlantTwin3D } from "{{ url_for('static', filename='js/plant_twin_3d.js') }}";
+
+const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+let currentState = {{ twin_state | tojson }};
+
+function renderFaceplate(node) {
+    if (!node) return;
+    document.getElementById('fpTitle').textContent = node.title;
+    document.getElementById('fpStage').textContent = node.stage;
+    const st = document.getElementById('fpStatus');
+    st.textContent = node.status;
+    st.className = `badge text-xxs bg-${node.status === 'CRITICAL' ? 'danger' : (node.status === 'WARNING' ? 'warning text-dark' : 'success')}`;
+
+    document.getElementById('fpMetricsList').innerHTML = Object.entries(node.metrics || {}).map(
+        ([k, v]) => `<div class="d-flex justify-content-between p-2 border-bottom text-xs"><span class="text-muted">${k}</span><strong class="font-mono text-dark">${v}</strong></div>`
+    ).join('');
+    document.getElementById('fpSopHint').innerHTML = `<strong class="text-dark d-block mb-1">Process Engineering Note</strong>${node.sop_hint || ''}`;
+}
+
+const twin = new SludgeWisePlantTwin3D(
+    document.getElementById('threeTwinCanvas'),
+    document.getElementById('twinPinLayer'),
+    currentState,
+    renderFaceplate
+);
+
+function syncHudToFrame(idx) {
+    const kf = (currentState.keyframes || [])[idx];
+    if (!kf) return;
+
+    document.getElementById('timelineSlider').value = idx;
+    document.getElementById('lblActiveStep').textContent = kf.label;
+    document.getElementById('hudHorizonTitle').textContent = `${currentState.scenario.badge}:`;
+    document.getElementById('hudScenarioNarrative').textContent = currentState.scenario.narrative;
+    document.getElementById('hudCakeDs').textContent = `${kf.cake_ds_pct}% DS`;
+    document.getElementById('hudYardUtil').textContent = `${kf.yard_utilization_pct}%`;
+    document.getElementById('hudH2SPpm').textContent = `${kf.disturbed_h2s_ppm} ppm`;
+    document.getElementById('hudCumCost').textContent = `₹${Number(kf.cumulative_cost_inr).toLocaleString('en-IN')}`;
+
+    const dot = document.getElementById('hudStatusDot');
+    dot.className = (kf.risk_tier === 'CRITICAL' || kf.overflow_bays_count > 0) ? 'pulse-dot-danger' : 'pulse-dot';
+
+    const metaMap = {};
+    (currentState.storage_bays || []).forEach(b => { metaMap[b.area_code] = b; });
+    document.getElementById('bayForecastTableBody').innerHTML = (kf.bays || []).map(b => {
+        const m = metaMap[b.area_code] || {};
+        const roofBadge = m.is_covered
+            ? `<span class="badge bg-success-subtle text-success border ms-1">Covered Shed</span>`
+            : `<span class="badge bg-warning-subtle text-dark border ms-1">Open Uncovered</span>`;
+        const leachBadge = b.leachate_level > 0.25
+            ? `<span class="badge bg-danger">Seepage Risk (${Math.round(b.leachate_level * 100)}%)</span>`
+            : `<span class="badge bg-success-subtle text-success border">Contained</span>`;
+        const ageBadge = b.rule8_90d_breach
+            ? `<span class="badge bg-danger">${b.oldest_batch_days}d (&gt;90d Limit)</span>`
+            : `<span class="font-mono text-dark">${b.oldest_batch_days} / ${m.max_days_limit || 90} d</span>`;
+        return `<tr>
+            <td class="ps-3 fw-bold font-mono">${b.area_code}</td>
+            <td>${m.storage_type || ''} ${roofBadge}</td>
+            <td class="font-mono">${Number(b.projected_kg).toLocaleString('en-IN')} kg ${b.auto_trucks_dispatched ? `<span class="badge bg-success ms-1">${b.auto_trucks_dispatched} AFR Dispatched</span>` : ''}</td>
+            <td>
+                <div class="d-flex align-items-center gap-2">
+                    <div class="progress flex-grow-1" style="height: 6px; max-width: 90px;">
+                        <div class="progress-bar bg-${b.is_overflowing ? 'danger' : (b.utilization_pct >= 80 ? 'warning' : 'success')}" style="width: ${Math.min(100, b.utilization_pct)}%"></div>
+                    </div>
+                    <strong class="font-mono">${b.utilization_pct}%</strong>
+                </div>
+            </td>
+            <td>${leachBadge}</td>
+            <td class="pe-3">${ageBadge}</td>
+        </tr>`;
+    }).join('');
+}
+
+twin.onFrameChange = syncHudToFrame;
+syncHudToFrame(0);
+
+document.getElementById('timelineSlider').addEventListener('input', (e) => {
+    const idx = parseInt(e.target.value, 10);
+    twin.setTimeFrameIndex(idx);
+    syncHudToFrame(idx);
+});
+
+document.getElementById('btnPlayTimeline').addEventListener('click', (e) => {
+    twin.isPlaying = !twin.isPlaying;
+    e.currentTarget.innerHTML = twin.isPlaying
+        ? `<i class="bi bi-pause-fill me-1"></i>Pause`
+        : `<i class="bi bi-play-fill me-1"></i>Play Forecast`;
+});
+
+document.querySelectorAll('.cam-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.cam-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        twin.focusPresetCamera(btn.dataset.cam);
+    });
+});
+
+document.getElementById('btnToggleLabels').addEventListener('click', (e) => {
+    e.currentTarget.classList.toggle('active');
+    twin.setLabelsVisible(e.currentTarget.classList.contains('active'));
+});
+
+document.getElementById('btnToggleXray').addEventListener('click', (e) => {
+    e.currentTarget.classList.toggle('active');
+    twin.setXrayMode(e.currentTarget.classList.contains('active'));
+});
+
+document.getElementById('btnTogglePipes').addEventListener('click', (e) => {
+    e.currentTarget.classList.toggle('active');
+    twin.setPipesVisible(e.currentTarget.classList.contains('active'));
+});
+
+document.getElementById('btnFullscreenTwin').addEventListener('click', () => {
+    const frame = document.getElementById('twinWorkstationFrame');
+    if (!document.fullscreenElement) frame.requestFullscreen?.();
+    else document.exitFullscreen?.();
+});
+
+document.querySelectorAll('.scen-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+        const scenKey = btn.dataset.scen;
+        document.querySelectorAll('.scen-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const res = await fetch(`{{ url_for('digital_twin.api_state') }}?scenario=${encodeURIComponent(scenKey)}`);
+        currentState = await res.json();
+        twin.rebuildFromData(currentState);
+        const jumpIdx = scenKey === 'live_bau' ? 0 : 3;
+        twin.setTimeFrameIndex(jumpIdx);
+        syncHudToFrame(jumpIdx);
+    });
+});
+
+document.getElementById('btnRunNimWhatIf').addEventListener('click', async () => {
+    const btn = document.getElementById('btnRunNimWhatIf');
+    const prompt = document.getElementById('nimWhatIfInput').value.trim();
+    const orig = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span>Simulating...`;
+    try {
+        const res = await fetch("{{ url_for('digital_twin.api_whatif') }}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+            body: JSON.stringify({ prompt })
+        });
+        currentState = await res.json();
+        twin.rebuildFromData(currentState);
+        twin.setTimeFrameIndex(3);
+        syncHudToFrame(3);
+        window.showSludgeToast(`3D Plant updated (${currentState.scenario.nim_model})`, 'success');
+    } catch (err) {
+        window.showSludgeToast('Simulation error: ' + err.message, 'danger');
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = orig;
+    }
+});
+</script>
+{% endblock %}

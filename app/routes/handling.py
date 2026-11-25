@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify
+from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, session
 from flask_login import login_required, current_user
 from app.models import db, Plant, SludgeBatch, HandlingIssue
 from app.engine.diagnostics import HANDLING_KNOWLEDGE_BASE, get_diagnostic_recommendation
@@ -12,14 +12,18 @@ def index():
     plants = Plant.query.all()
     selected_stage = request.args.get('stage')
     selected_status = request.args.get('status')
-    selected_plant_id = request.args.get('plant_id', type=int)
+    raw_pid = request.args.get('plant_id')
+    selected_plant_id = int(raw_pid) if (raw_pid and raw_pid.isdigit()) else (None if raw_pid == '' else session.get('active_plant_id'))
 
     query = HandlingIssue.query
 
     if selected_plant_id:
         query = query.filter(HandlingIssue.plant_id == selected_plant_id)
     if selected_stage:
-        query = query.filter(HandlingIssue.process_stage == selected_stage)
+        if 'Drying' in selected_stage:
+            query = query.filter(HandlingIssue.process_stage.ilike('%Drying%'))
+        else:
+            query = query.filter(HandlingIssue.process_stage == selected_stage)
     if selected_status:
         query = query.filter(HandlingIssue.status == selected_status)
 
@@ -31,7 +35,7 @@ def index():
     resolved_issues = [i for i in issues if i.status == 'Resolved']
     critical_count = sum(1 for i in issues if i.severity == 'Critical' and i.status != 'Resolved')
 
-    stages = ['Thickening', 'Dewatering', 'Drying & Cake Storage']
+    stages = ['Thickening', 'Dewatering', 'Drying']
     batches = SludgeBatch.query.order_by(SludgeBatch.generation_date.desc()).all()
 
     return render_template(
@@ -54,19 +58,24 @@ def index():
 @login_required
 def add():
     try:
-        plant_id = int(request.form.get('plant_id'))
+        plant_id = int(request.form.get('plant_id') or (current_user.plant_id or Plant.query.first().id))
         batch_id_raw = request.form.get('batch_id')
         batch_id = int(batch_id_raw) if batch_id_raw and batch_id_raw != '' else None
 
-        process_stage = request.form.get('process_stage')
-        issue_type = request.form.get('issue_type')
+        process_stage = (request.form.get('process_stage') or request.form.get('stage') or 'Dewatering').strip()
+        issue_type = (request.form.get('issue_type') or request.form.get('issue') or '').strip()
         severity = request.form.get('severity', 'Medium')
-        description = request.form.get('description', '').strip()
+        description = (request.form.get('description') or request.form.get('problem_description') or '').strip()
+
+        if not issue_type:
+            issue_type = description[:80] if description else 'Operational Handling Difficulty'
 
         # Hybrid Intelligence Suggestions
         rec = get_diagnostic_recommendation(process_stage, issue_type)
-        possible_causes = request.form.get('possible_causes', '').strip() or rec['causes']
-        suggested_actions = request.form.get('suggested_actions', '').strip() or rec['actions']
+        if not description:
+            description = rec.get('description') or f"{process_stage} difficulty: {issue_type}"
+        possible_causes = (request.form.get('possible_causes') or request.form.get('suggested_causes') or '').strip() or rec['causes']
+        suggested_actions = (request.form.get('suggested_actions') or request.form.get('corrective_actions') or '').strip() or rec['actions']
         operational_impact = request.form.get('operational_impact', '').strip() or rec.get('operational_impact', '')
         priority = request.form.get('priority', '').strip() or rec.get('priority', severity)
 
@@ -126,7 +135,7 @@ def update_status(id):
 @handling_bp.route('/api/diagnose', methods=['GET'])
 @login_required
 def diagnose_api():
-    stage = request.args.get('stage', '')
-    issue_type = request.args.get('issue_type', '')
+    stage = request.args.get('stage', '') or request.args.get('process_stage', '')
+    issue_type = request.args.get('issue_type', '') or request.args.get('issue', '')
     rec = get_diagnostic_recommendation(stage, issue_type)
     return jsonify(rec)

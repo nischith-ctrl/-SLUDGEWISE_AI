@@ -3,7 +3,7 @@
 {% block title %}Hazardous Sludge Transportation - SludgeWise AI{% endblock %}
 
 {% block content %}
-<div class="container-fluid px-4 py-4">
+<div class="py-1">
     <!-- Breadcrumb & Header -->
     <div class="row align-items-center mb-4">
         <div class="col-lg-8">
@@ -14,13 +14,13 @@
                 <span class="text-muted text-xs">/</span>
                 <span class="text-warning text-xs fw-bold">Transportation</span>
             </div>
-            <h3 class="fw-bold mb-1 text-white">Sludge Transportation &amp; Manifest Tracking</h3>
+            <h3 class="fw-bold mb-1 text-dark">Sludge Transportation &amp; Manifest Tracking</h3>
             <p class="text-muted mb-0 small">
                 Form 10 hazardous waste consignment tracking, authorized vehicle dispatch, and in-transit checkpoint verification.
             </p>
         </div>
         <div class="col-lg-4 text-end">
-            <a href="{{ url_for('lifecycle.transport_new') }}" class="btn btn-brand btn-sm text-dark fw-bold">
+            <a href="{{ url_for('lifecycle.transport_new') }}" class="btn btn-brand btn-sm  fw-bold">
                 <i class="bi bi-plus-lg me-1"></i>Dispatch Consignment
             </a>
         </div>
@@ -29,35 +29,35 @@
     <!-- Status Filter Tabs -->
     <div class="mb-4">
         <div class="btn-group btn-group-sm">
-            <a href="{{ url_for('lifecycle.transport_list') }}" class="btn {% if not status_filter %}btn-brand text-dark fw-bold{% else %}btn-dark text-muted border-secondary{% endif %}">
+            <a href="{{ url_for('lifecycle.transport_list') }}" class="btn {% if not status_filter %}btn-brand  fw-bold{% else %}btn-dark text-muted border-secondary{% endif %}">
                 All Dispatches
             </a>
-            <a href="{{ url_for('lifecycle.transport_list', status='Dispatched') }}" class="btn {% if status_filter == 'Dispatched' %}btn-brand text-dark fw-bold{% else %}btn-dark text-muted border-secondary{% endif %}">
+            <a href="{{ url_for('lifecycle.transport_list', status='Dispatched') }}" class="btn {% if status_filter == 'Dispatched' %}btn-brand  fw-bold{% else %}btn-dark text-muted border-secondary{% endif %}">
                 Dispatched
             </a>
-            <a href="{{ url_for('lifecycle.transport_list', status='In Transit') }}" class="btn {% if status_filter == 'In Transit' %}btn-brand text-dark fw-bold{% else %}btn-dark text-muted border-secondary{% endif %}">
+            <a href="{{ url_for('lifecycle.transport_list', status='In Transit') }}" class="btn {% if status_filter == 'In Transit' %}btn-brand  fw-bold{% else %}btn-dark text-muted border-secondary{% endif %}">
                 In Transit
             </a>
-            <a href="{{ url_for('lifecycle.transport_list', status='Delivered') }}" class="btn {% if status_filter == 'Delivered' %}btn-brand text-dark fw-bold{% else %}btn-dark text-muted border-secondary{% endif %}">
+            <a href="{{ url_for('lifecycle.transport_list', status='Delivered') }}" class="btn {% if status_filter == 'Delivered' %}btn-brand  fw-bold{% else %}btn-dark text-muted border-secondary{% endif %}">
                 Delivered
             </a>
-            <a href="{{ url_for('lifecycle.transport_list', status='Rejected') }}" class="btn {% if status_filter == 'Rejected' %}btn-brand text-dark fw-bold{% else %}btn-dark text-muted border-secondary{% endif %}">
+            <a href="{{ url_for('lifecycle.transport_list', status='Rejected') }}" class="btn {% if status_filter == 'Rejected' %}btn-brand  fw-bold{% else %}btn-dark text-muted border-secondary{% endif %}">
                 Rejected / Flagged
             </a>
         </div>
     </div>
 
     <!-- Transportation Dispatches Table -->
-    <div class="card bg-darker border-secondary border-opacity-25 shadow">
-        <div class="card-header bg-dark border-secondary border-opacity-25 py-3 d-flex justify-content-between align-items-center">
-            <h6 class="mb-0 text-white fw-bold">
+    <div class="card border-0 shadow-sm shadow">
+        <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+            <h6 class="mb-0 text-dark fw-bold">
                 <i class="bi bi-truck text-warning me-2"></i>Hazardous Waste Transportation Log
             </h6>
             <span class="badge bg-secondary">{{ transports|length }} Records</span>
         </div>
         <div class="card-body p-0">
             <div class="table-responsive">
-                <table class="table table-dark table-hover mb-0 text-xs align-middle">
+                <table class="table  table-hover mb-0 text-xs align-middle">
                     <thead class="table-light text-dark text-xxs text-uppercase">
                         <tr>
                             <th class="ps-3">Tracking Number</th>
@@ -79,29 +79,29 @@
                                     {{ t.tracking_number }}
                                 </a>
                                 {% if t.manifest_filename %}
-                                <a href="{{ url_for('lifecycle.serve_document', filename=t.manifest_filename) }}" target="_blank" class="badge bg-dark border border-secondary text-info text-xxs d-block mt-1 text-decoration-none" style="width: fit-content;">
+                                <a href="{{ url_for('lifecycle.serve_document', filename=t.manifest_filename) }}" target="_blank" class="badge bg-light border text-dark text-xxs d-block mt-1 text-decoration-none" style="width: fit-content;">
                                     <i class="bi bi-file-earmark-pdf me-1"></i>Manifest
                                 </a>
                                 {% endif %}
                             </td>
                             <td>
-                                <a href="{{ url_for('lifecycle.batch_lifecycle', batch_id=t.batch_id) }}" class="text-white text-decoration-none font-monospace">
+                                <a href="{{ url_for('lifecycle.batch_lifecycle', batch_id=t.batch_id) }}" class="text-dark text-decoration-none font-monospace">
                                     {{ t.batch.batch_code if t.batch else t.batch_id }}
                                 </a>
                             </td>
                             <td>
-                                <div class="text-white fw-semibold">{{ t.transporter_name }}</div>
+                                <div class="text-dark fw-semibold">{{ t.transporter_name }}</div>
                                 <span class="badge bg-dark border border-secondary font-monospace text-xxs">{{ t.vehicle_registration }}</span>
                             </td>
                             <td>
-                                <div class="text-white">{{ t.driver_name }}</div>
+                                <div class="text-dark">{{ t.driver_name }}</div>
                                 <div class="text-xxs text-muted">{{ t.driver_contact or 'No phone logged' }}</div>
                             </td>
-                            <td class="text-end font-monospace text-white fw-bold">
+                            <td class="text-end font-monospace text-dark fw-bold">
                                 {{ "{:,.1f}".format(t.transport_quantity_kg) }}
                             </td>
                             <td>
-                                <div class="text-white">{{ t.destination_facility }}</div>
+                                <div class="text-dark">{{ t.destination_facility }}</div>
                                 <div class="text-xxs text-muted">Auth: {{ t.authorisation_details }}</div>
                             </td>
                             <td class="font-monospace text-muted">

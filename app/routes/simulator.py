@@ -3,7 +3,7 @@ import csv
 from datetime import datetime
 from flask import (
     Blueprint, render_template, request, redirect, url_for, flash, 
-    jsonify, Response, send_file
+    jsonify, Response, send_file, session
 )
 from flask_login import login_required, current_user
 import openpyxl
@@ -24,9 +24,15 @@ simulator_bp = Blueprint('simulator', __name__, url_prefix='/simulator')
 @login_required
 def index():
     plants = Plant.query.all()
-    batches = SludgeBatch.query.order_by(SludgeBatch.generation_date.desc()).all()
-    history = SimulationRecord.query.order_by(SimulationRecord.created_at.desc()).all()
-    default_plant = current_user.plant or (plants[0] if plants else None)
+    active_pid = session.get('active_plant_id')
+    batches_q = SludgeBatch.query
+    hist_q = SimulationRecord.query
+    if active_pid:
+        batches_q = batches_q.filter_by(plant_id=active_pid)
+        hist_q = hist_q.filter_by(plant_id=active_pid)
+    batches = batches_q.order_by(SludgeBatch.generation_date.desc()).all()
+    history = hist_q.order_by(SimulationRecord.created_at.desc()).all()
+    default_plant = (db.session.get(Plant, active_pid) if active_pid else None) or current_user.plant or (plants[0] if plants else None)
 
     return render_template(
         'simulator/index.html',

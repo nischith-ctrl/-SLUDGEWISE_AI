@@ -14,16 +14,106 @@
                 Continuous solids mass balance, chemical characterisation & operational handling troubleshooting.
             </p>
         </div>
-        <div class="d-flex align-items-center gap-2">
-            <a href="{{ url_for('generation.add') }}" class="btn btn-sm btn-primary shadow-sm">
-                <i class="bi bi-water me-1"></i>Log Generation
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <a href="{{ url_for('digital_twin.index') }}" class="btn btn-sm btn-outline-secondary bg-white">
+                <i class="bi bi-boxes me-1 text-brand"></i>3D Plant Twin
             </a>
-            <a href="{{ url_for('characterisation.new') }}" class="btn btn-sm btn-brand text-dark fw-bold shadow-sm">
-                <i class="bi bi-shield-plus me-1"></i>New Lab Test
+            <a href="{{ url_for('worker_guardian.index') }}" class="btn btn-sm btn-outline-secondary bg-white">
+                <i class="bi bi-shield-exclamation me-1 text-warning"></i>Field Safety
+            </a>
+            <a href="{{ url_for('ai_optimizer.index') }}" class="btn btn-sm btn-outline-secondary bg-white">
+                <i class="bi bi-sliders2-vertical me-1"></i>Polymer &amp; Train Lab
+            </a>
+            <a href="{{ url_for('generation.add') }}" class="btn btn-sm btn-outline-secondary bg-white">
+                <i class="bi bi-plus-lg me-1"></i>Log Generation
+            </a>
+            <a href="{{ url_for('characterisation.new') }}" class="btn btn-sm btn-brand">
+                <i class="bi bi-eyedropper me-1"></i>New Lab Test
             </a>
         </div>
     </div>
 </div>
+
+<!-- Physical AI, 3D Digital Twin & Worker Safety Hero Strip -->
+<div class="card border-0 shadow-sm rounded-3 mb-4 bg-industrial-dark text-white overflow-hidden">
+    <div class="card-body p-3 p-md-4">
+        <div class="row g-3 align-items-center">
+            <div class="col-lg-5">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <span class="badge bg-brand text-dark fw-bold text-xxs">PHYSICAL AI &amp; SPATIAL TWIN</span>
+                    {% if nim_status %}
+                    <span class="badge bg-dark border border-secondary text-brand text-xxs font-mono">{{ nim_status.badge_label }}</span>
+                    {% endif %}
+                </div>
+                <h5 class="fw-bold text-white mb-1">3D Verified Plant Simulation &amp; Floor Worker Safety Guardian</h5>
+                <p class="text-secondary-light text-xs mb-2">
+                    Animate your verified storage bays, presses, monsoon leachate risks, and H₂S plumes forward in 3D, or launch hands-free Vision + Hindi/English Voice assistance for floor workers.
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{{ url_for('digital_twin.index') }}" class="btn btn-xs btn-brand  fw-bold px-3 py-1">
+                        <i class="bi bi-play-circle-fill me-1"></i>Launch 3D Time-Machine
+                    </a>
+                    <a href="{{ url_for('worker_guardian.index') }}" class="btn btn-xs btn-outline-light px-3 py-1">
+                        <i class="bi bi-camera-video me-1"></i>Open Worker Safety HUD
+                    </a>
+                </div>
+            </div>
+            <div class="col-lg-7">
+                <div class="row g-2 text-start">
+                    <div class="col-sm-4">
+                        <div class="p-2 px-3 rounded twin-hud-pill h-100">
+                            <div class="text-xxs text-secondary-light text-uppercase fw-bold">Sump / Bay H₂S Risk</div>
+                            <div class="fs-5 fw-bold font-mono {% if h2s_summary and h2s_summary.disturbed_burst_h2s_ppm >= 100 %}text-danger{% elif h2s_summary and h2s_summary.disturbed_burst_h2s_ppm >= 15 %}text-warning{% else %}text-brand{% endif %}">
+                                {{ h2s_summary.disturbed_burst_h2s_ppm if h2s_summary else 18.0 }} <span class="fs-6">ppm</span>
+                            </div>
+                            <div class="text-xxs text-secondary-light text-truncate">{{ h2s_summary.ptw_status if h2s_summary else 'PTW Active' }}</div>
+                        </div>
+                    </div>
+                    <div class="col-sm-4">
+                        <div class="p-2 px-3 rounded twin-hud-pill h-100">
+                            <div class="text-xxs text-secondary-light text-uppercase fw-bold">OCEMS Mass-Balance</div>
+                            <div class="fs-5 fw-bold font-mono text-info">
+                                {{ ocems_guard.ocems_integrity_score_pct if ocems_guard else 96.0 }}%
+                            </div>
+                            <div class="text-xxs text-secondary-light">{{ (ocems_guard.anomalies|length) if ocems_guard else 0 }} IsolationForest flags</div>
+                        </div>
+                    </div>
+                    <div class="col-sm-4">
+                        <div class="p-2 px-3 rounded twin-hud-pill h-100">
+                            <div class="text-xxs text-secondary-light text-uppercase fw-bold">India CCTS Carbon Value</div>
+                            <div class="fs-5 fw-bold font-mono text-brand">
+                                ₹{{ "{:,.0f}".format(circular_economy.india_ccts_carbon_credit_inr_yr) if circular_economy else '92,000' }}
+                            </div>
+                            <div class="text-xxs text-secondary-light">{{ circular_economy.avoided_tco2e_yr if circular_economy else 80 }} tCO₂e/yr avoided</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if ai_forecast %}
+<!-- AI Predictive Telemetry Strip -->
+<div class="card border-0 shadow-sm rounded-3 mb-4 bg-white border-start border-4 border-brand">
+    <div class="card-body py-2 px-3 d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-2">
+        <div class="d-flex align-items-center gap-2 text-xs">
+            <span class="badge bg-brand text-dark fw-bold">AI FORECAST</span>
+            <span class="text-dark">
+                <strong>Next 7-Day Wet Sludge:</strong> <span class="font-mono fw-bold">{{ "{:,.0f}".format(ai_forecast.next_7d_wet_sludge_kg) }} kg</span>
+                ({{ ai_forecast.trend_direction }} trend) &bull;
+                <strong>Est. Dewatered Cake Inflow:</strong> <span class="font-mono fw-bold text-primary">{{ "{:,.0f}".format(ai_forecast.avg_daily_cake_inflow_kg) }} kg/day</span>
+                {% if ai_forecast.yard_days_to_full is not none %}
+                &bull; <strong>Yard Capacity Horizon:</strong> <span class="font-mono fw-bold {% if ai_forecast.yard_days_to_full <= 10 %}text-danger{% else %}text-success{% endif %}">~{{ ai_forecast.yard_days_to_full }} days to full</span>
+                {% endif %}
+            </span>
+        </div>
+        <a href="{{ url_for('ai_optimizer.index') }}" class="text-xs fw-bold text-decoration-none text-brand text-nowrap">
+            Optimize Polymer &amp; Treatment Trains &rarr;
+        </a>
+    </div>
+</div>
+{% endif %}
 
 <!-- Primary Metric Cards: Wastewater & Sludge Production -->
 <div class="row g-3 mb-4">
@@ -98,18 +188,18 @@
 <!-- Chart Section -->
 <div class="row g-3 mb-4">
     <!-- Chart 1: Wastewater Treated vs Sludge Generation History -->
-    <div class="col-lg-8">
+    <div class="col-lg-6">
         <div class="card border-0 shadow-sm rounded-3 h-100">
             <div class="card-header bg-white border-0 pt-3 pb-0 d-flex justify-content-between align-items-center">
                 <h6 class="fw-bold mb-0 text-dark">
-                    <i class="bi bi-graph-up text-primary me-2"></i>Historical Wastewater Treated vs Sludge Generation & Moisture
+                    <i class="bi bi-graph-up text-primary me-2"></i>Wastewater Treated vs Sludge Generation &amp; AI Forecast
                 </h6>
                 <a href="{{ url_for('generation.index') }}" class="btn btn-xs btn-outline-secondary">
                     View Logs
                 </a>
             </div>
             <div class="card-body">
-                <div class="chart-container" style="position: relative; height: 260px;">
+                <div class="chart-container" style="position: relative; height: 255px;">
                     <canvas id="generationTrendChart"></canvas>
                 </div>
             </div>
@@ -117,16 +207,32 @@
     </div>
 
     <!-- Chart 2: Sludge Generation by Stream Type -->
-    <div class="col-lg-4">
+    <div class="col-md-6 col-lg-3">
         <div class="card border-0 shadow-sm rounded-3 h-100">
             <div class="card-header bg-white border-0 pt-3 pb-0 d-flex justify-content-between align-items-center">
                 <h6 class="fw-bold mb-0 text-dark">
-                    <i class="bi bi-pie-chart text-primary me-2"></i>Generation by Stream (m³)
+                    <i class="bi bi-pie-chart text-primary me-2"></i>Stream Mix (m³)
                 </h6>
             </div>
             <div class="card-body">
-                <div class="chart-container" style="position: relative; height: 260px;">
+                <div class="chart-container" style="position: relative; height: 255px;">
                     <canvas id="sludgeTypeChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chart 3: Dewatering Equipment Achieved Dryness -->
+    <div class="col-md-6 col-lg-3">
+        <div class="card border-0 shadow-sm rounded-3 h-100">
+            <div class="card-header bg-white border-0 pt-3 pb-0 d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0 text-dark">
+                    <i class="bi bi-speedometer2 text-success me-2"></i>Press Dryness (%DS)
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="chart-container" style="position: relative; height: 255px;">
+                    <canvas id="equipmentDrynessChart"></canvas>
                 </div>
             </div>
         </div>
@@ -264,7 +370,7 @@
                     <span class="text-xs text-muted">Rule-based decision support, multi-criteria suitability scoring, and technology comparisons</span>
                 </div>
                 <div class="d-flex align-items-center gap-2">
-                    <a href="{{ url_for('recommendations.index') }}" class="btn btn-sm btn-brand text-dark fw-bold shadow-sm">
+                    <a href="{{ url_for('recommendations.index') }}" class="btn btn-sm btn-brand  fw-bold shadow-sm">
                         <i class="bi bi-sliders me-1"></i>Run Recommender
                     </a>
                 </div>
@@ -542,7 +648,7 @@
                     <span class="text-xs text-muted">Complete lifecycle custody chain from yard holding bays to hazardous transport and final disposal</span>
                 </div>
                 <div class="d-flex align-items-center gap-2">
-                    <a href="{{ url_for('lifecycle.index') }}" class="btn btn-sm btn-brand text-dark fw-bold shadow-sm">
+                    <a href="{{ url_for('lifecycle.index') }}" class="btn btn-sm btn-brand  fw-bold shadow-sm">
                         <i class="bi bi-boxes me-1"></i>Open Logistics Console
                     </a>
                 </div>

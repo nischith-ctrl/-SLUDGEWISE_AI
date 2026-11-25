@@ -3,7 +3,7 @@ import json
 from datetime import datetime, timezone
 from flask import (
     Blueprint, render_template, request, redirect, url_for, flash, 
-    jsonify, send_file
+    jsonify, send_file, session
 )
 from flask_login import login_required, current_user
 import openpyxl
@@ -11,12 +11,14 @@ from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 
 from app.models import (
     db, Plant, SludgeBatch, SimulationRecord, TreatmentTechnology,
-    CostAnalysisRecord, TechnologyCostItem, FinancialScenarioRecord
+    CostAnalysisRecord, TechnologyCostItem, FinancialScenarioRecord,
+    get_system_setting
 )
 from app.engine.cost_analysis import (
     TECHNOLOGY_COST_BENCHMARKS,
     REQUIRED_COST_FIELDS,
     format_inr,
+    get_cost_benchmark,
     calculate_technology_cost,
     compare_treatment_technologies,
     generate_scenario_analysis
@@ -29,11 +31,20 @@ cost_analysis_bp = Blueprint('cost_analysis', __name__, url_prefix='/cost-analys
 @login_required
 def index():
     plants = Plant.query.all()
-    batches = SludgeBatch.query.order_by(SludgeBatch.generation_date.desc()).all()
-    simulations = SimulationRecord.query.order_by(SimulationRecord.created_at.desc()).all()
+    active_pid = session.get('active_plant_id')
+    b_q = SludgeBatch.query
+    s_q = SimulationRecord.query
+    h_q = CostAnalysisRecord.query
+    if active_pid:
+        b_q = b_q.filter_by(plant_id=active_pid)
+        s_q = s_q.filter_by(plant_id=active_pid)
+        h_q = h_q.filter_by(plant_id=active_pid)
+    batches = b_q.order_by(SludgeBatch.generation_date.desc()).all()
+    simulations = s_q.order_by(SimulationRecord.created_at.desc()).all()
     technologies = TreatmentTechnology.query.all()
-    history = CostAnalysisRecord.query.order_by(CostAnalysisRecord.created_at.desc()).all()
-    default_plant = current_user.plant or (plants[0] if plants else None)
+    history = h_q.order_by(CostAnalysisRecord.created_at.desc()).all()
+    default_plant = (db.session.get(Plant, active_pid) if active_pid else None) or current_user.plant or (plants[0] if plants else None)
+    default_tariff = get_system_setting('DEFAULT_ELECTRICITY_TARIFF', 8.50, float)
 
     return render_template(
         'cost_analysis/index.html',
@@ -43,7 +54,8 @@ def index():
         technologies=technologies,
         benchmarks=TECHNOLOGY_COST_BENCHMARKS,
         history=history,
-        default_plant=default_plant
+        default_plant=default_plant,
+        default_tariff=default_tariff
     )
 
 
@@ -236,7 +248,12 @@ def detail(id):
 
     # Reconstruct comparison dictionary
     items_data = []
+    baseline_raw_annual = (analysis.daily_wet_sludge_kg * 1.60 * analysis.operating_days_per_year) if analysis.daily_wet_sludge_kg > 0 else 0.0
     for ci in analysis.cost_items:
+        five_yr_npv = round(ci.total_capex + sum(ci.annual_opex / ((1.10) ** yr) for yr in range(1, 6)), 2)
+        ann_sav = baseline_raw_annual - ci.annual_opex
+        payback_m = round((ci.total_capex / ann_sav) * 12.0, 1) if (ci.total_capex > 0 and ann_sav > 0) else None
+        carbon_day = round((ci.daily_electricity_kwh * 0.71) + (ci.daily_chemical_kg * 2.4) + ((ci.daily_disposal_mass_kg / 1000.0) * 85.0), 1)
         items_data.append({
             'technology_name': ci.technology_name,
             'is_complete': ci.is_complete,
@@ -262,6 +279,10 @@ def detail(id):
             'daily_opex': ci.daily_opex,
             'annual_opex': ci.annual_opex,
             'first_year_total_cost': ci.first_year_total_cost,
+            'five_year_total_cost': round(ci.total_capex + ci.annual_opex * 5.0, 2),
+            'five_year_npv': five_yr_npv,
+            'payback_months': payback_m,
+            'daily_carbon_kg_co2e': carbon_day,
             'cost_per_kg_wet_sludge': ci.cost_per_kg_wet_sludge,
             'cost_per_kg_dry_solids': ci.cost_per_kg_dry_solids,
             'breakdown_pct': {
@@ -639,7 +660,10 @@ def api_simulation_data(sim_id):
 @cost_analysis_bp.route('/api/benchmark/<path:tech_name>', methods=['GET'])
 @login_required
 def api_benchmark(tech_name):
-    bm = TECHNOLOGY_COST_BENCHMARKS.get(tech_name)
+    bm = get_cost_benchmark(tech_name)
     if not bm:
         return jsonify({'error': 'Benchmark not found'}), 404
-    return jsonify(bm)
+    default_tariff = get_system_setting('DEFAULT_ELECTRICITY_TARIFF', 8.50, float)
+    out = dict(bm)
+    out['electricity_tariff'] = default_tariff
+    return jsonify(out)
