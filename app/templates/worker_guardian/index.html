@@ -252,14 +252,14 @@
                     <div class="col-md-6">
                         <h6 class="text-xs fw-bold text-uppercase text-muted mb-2">Mandatory PPE Verification</h6>
                         <ul class="list-group list-group-flush text-xs border rounded-2" id="ppeListGroup">
-                            <li class="list-group-item py-2 d-flex justify-content-between align-items-center">
-                                <span>Positive-Pressure SCBA</span><span class="badge bg-danger text-xxs">MANDATORY</span>
+                            <li class="list-group-item py-2 d-flex justify-content-between align-items-center gap-2">
+                                <span>Positive-Pressure SCBA</span><span class="badge bg-danger text-xxs flex-shrink-0">MANDATORY</span>
                             </li>
-                            <li class="list-group-item py-2 d-flex justify-content-between align-items-center">
-                                <span>4-Gas Breathing Zone Clip</span><span class="badge bg-danger text-xxs">MANDATORY</span>
+                            <li class="list-group-item py-2 d-flex justify-content-between align-items-center gap-2">
+                                <span>4-Gas Breathing Zone Clip</span><span class="badge bg-danger text-xxs flex-shrink-0">MANDATORY</span>
                             </li>
-                            <li class="list-group-item py-2 d-flex justify-content-between align-items-center">
-                                <span>Nitrile Gauntlets + Tripod Line</span><span class="badge bg-danger text-xxs">MANDATORY</span>
+                            <li class="list-group-item py-2 d-flex justify-content-between align-items-center gap-2">
+                                <span>Nitrile Gauntlets + Tripod Line</span><span class="badge bg-danger text-xxs flex-shrink-0">MANDATORY</span>
                             </li>
                         </ul>
                     </div>
@@ -447,9 +447,9 @@
             ).join('');
 
             document.getElementById('ppeListGroup').innerHTML = data.required_ppe.map(
-                p => `<li class="list-group-item py-2 d-flex justify-content-between align-items-center">
+                p => `<li class="list-group-item py-2 d-flex justify-content-between align-items-center gap-2">
                         <span>${p.item}</span>
-                        <span class="badge bg-${p.mandatory ? 'danger' : 'secondary'} text-xxs">${p.mandatory ? 'MANDATORY' : 'RECOMMENDED'}</span>
+                        <span class="badge bg-${p.mandatory ? 'danger' : 'secondary'} text-xxs flex-shrink-0">${p.mandatory ? 'MANDATORY' : 'RECOMMENDED'}</span>
                       </li>`
             ).join('');
 

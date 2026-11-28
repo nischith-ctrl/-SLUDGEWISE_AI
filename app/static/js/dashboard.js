@@ -188,7 +188,7 @@ function initEquipmentDrynessChart(equipData) {
                     min: 0,
                     max: 50,
                     grid: { color: '#f1f5f9' },
-                    ticks: { color: '#475569', callback: v => v + '% DS', font: { size: 10 } }
+                    ticks: { color: '#475569', stepSize: 10, maxTicksLimit: 6, callback: v => v + '%', font: { size: 10 } }
                 },
                 y: {
                     grid: { display: false },

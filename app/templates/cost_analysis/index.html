@@ -126,15 +126,15 @@
                         {% set default_selected = ['Filter Press', 'Belt Filter Press', 'Centrifuge', 'Screw Press'] %}
                         {% for tech_name, bmark in benchmarks.items() %}
                         <div class="col-md-3 col-sm-6">
-                            <div class="form-check p-2 rounded bg-white border border-secondary border-opacity-25 h-100">
-                                <input class="form-check-input ms-1 tech-checkbox" type="checkbox" name="selected_technologies" 
-                                       value="{{ tech_name }}" id="check_{{ loop.index }}" 
+                            <label class="d-flex align-items-start gap-2 p-2 rounded bg-white border border-secondary border-opacity-25 h-100 mb-0" style="cursor: pointer;" for="check_{{ loop.index }}">
+                                <input class="form-check-input mt-1 flex-shrink-0 tech-checkbox" type="checkbox" name="selected_technologies"
+                                       value="{{ tech_name }}" id="check_{{ loop.index }}"
                                        {% if tech_name in default_selected %}checked{% endif %}>
-                                <label class="form-check-label text-dark text-xs ms-2 fw-bold d-block" for="check_{{ loop.index }}">
+                                <span class="text-dark text-xs fw-bold d-block">
                                     {{ tech_name }}
-                                    <span class="badge bg-secondary text-xxs d-block mt-1 fw-normal">{{ bmark.category }}</span>
-                                </label>
-                            </div>
+                                    <span class="badge bg-secondary text-xxs d-block mt-1 fw-normal" style="width: fit-content;">{{ bmark.category }}</span>
+                                </span>
+                            </label>
                         </div>
                         {% endfor %}
                     </div>

@@ -61,7 +61,7 @@
                             <td class="text-end font-monospace text-dark fw-bold">{{ "{:,.1f}".format(t.transport_quantity_kg) }}</td>
                             <td>{{ t.destination_facility }}</td>
                             <td class="text-end pe-3">
-                                <a href="{{ url_for('lifecycle.disposal_new') }}?transport_id={{ t.id }}&inventory_id={{ t.inventory_id }}" class="btn btn-success btn-xs fw-bold text-dark">
+                                <a href="{{ url_for('lifecycle.disposal_new') }}?transport_id={{ t.id }}&inventory_id={{ t.inventory_id }}" class="btn btn-success btn-xs fw-bold text-white">
                                     <i class="bi bi-check2-circle me-1"></i>Confirm Receipt &amp; Certificate
                                 </a>
                             </td>

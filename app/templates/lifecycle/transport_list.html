@@ -28,20 +28,20 @@
 
     <!-- Status Filter Tabs -->
     <div class="mb-4">
-        <div class="btn-group btn-group-sm">
-            <a href="{{ url_for('lifecycle.transport_list') }}" class="btn {% if not status_filter %}btn-brand  fw-bold{% else %}btn-dark text-muted border-secondary{% endif %}">
+        <div class="btn-group btn-group-sm flex-wrap">
+            <a href="{{ url_for('lifecycle.transport_list') }}" class="btn {% if not status_filter %}btn-brand fw-bold{% else %}btn-outline-secondary bg-white text-dark{% endif %}">
                 All Dispatches
             </a>
-            <a href="{{ url_for('lifecycle.transport_list', status='Dispatched') }}" class="btn {% if status_filter == 'Dispatched' %}btn-brand  fw-bold{% else %}btn-dark text-muted border-secondary{% endif %}">
+            <a href="{{ url_for('lifecycle.transport_list', status='Dispatched') }}" class="btn {% if status_filter == 'Dispatched' %}btn-brand fw-bold{% else %}btn-outline-secondary bg-white text-dark{% endif %}">
                 Dispatched
             </a>
-            <a href="{{ url_for('lifecycle.transport_list', status='In Transit') }}" class="btn {% if status_filter == 'In Transit' %}btn-brand  fw-bold{% else %}btn-dark text-muted border-secondary{% endif %}">
+            <a href="{{ url_for('lifecycle.transport_list', status='In Transit') }}" class="btn {% if status_filter == 'In Transit' %}btn-brand fw-bold{% else %}btn-outline-secondary bg-white text-dark{% endif %}">
                 In Transit
             </a>
-            <a href="{{ url_for('lifecycle.transport_list', status='Delivered') }}" class="btn {% if status_filter == 'Delivered' %}btn-brand  fw-bold{% else %}btn-dark text-muted border-secondary{% endif %}">
+            <a href="{{ url_for('lifecycle.transport_list', status='Delivered') }}" class="btn {% if status_filter == 'Delivered' %}btn-brand fw-bold{% else %}btn-outline-secondary bg-white text-dark{% endif %}">
                 Delivered
             </a>
-            <a href="{{ url_for('lifecycle.transport_list', status='Rejected') }}" class="btn {% if status_filter == 'Rejected' %}btn-brand  fw-bold{% else %}btn-dark text-muted border-secondary{% endif %}">
+            <a href="{{ url_for('lifecycle.transport_list', status='Rejected') }}" class="btn {% if status_filter == 'Rejected' %}btn-brand fw-bold{% else %}btn-outline-secondary bg-white text-dark{% endif %}">
                 Rejected / Flagged
             </a>
         </div>

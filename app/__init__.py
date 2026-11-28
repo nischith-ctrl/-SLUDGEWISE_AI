@@ -65,6 +65,10 @@ def create_app(config_class=Config):
     from app.engine.cost_analysis import format_inr
     app.jinja_env.filters['inr'] = format_inr
 
+    @app.route('/favicon.ico')
+    def favicon():
+        return ('', 204)
+
     @app.route('/switch-facility', methods=['POST', 'GET'])
     @login_required
     def switch_facility():

@@ -259,19 +259,19 @@
         <form id="trainOptForm" class="row g-2 align-items-end p-3 rounded bg-light border mb-4">
             <div class="col-6 col-md-2">
                 <label class="form-label text-xxs fw-bold text-uppercase text-muted mb-1">Daily Wet Feed (kg)</label>
-                <input type="number" step="200" class="form-control form-control-sm font-mono" name="daily_wet_sludge_kg" value="{{ train_result.initial_wet_mass_kg }}">
+                <input type="number" step="any" min="100" class="form-control form-control-sm font-mono" name="daily_wet_sludge_kg" value="{{ train_result.initial_wet_mass_kg }}">
             </div>
             <div class="col-6 col-md-2">
                 <label class="form-label text-xxs fw-bold text-uppercase text-muted mb-1">Feed Moisture (%)</label>
-                <input type="number" step="0.2" min="70" max="99.2" class="form-control form-control-sm font-mono" name="initial_moisture_pct" value="{{ 100 - train_result.initial_ds_pct }}">
+                <input type="number" step="any" min="70" max="99.2" class="form-control form-control-sm font-mono" name="initial_moisture_pct" value="{{ 100 - train_result.initial_ds_pct }}">
             </div>
             <div class="col-6 col-md-2">
                 <label class="form-label text-xxs fw-bold text-uppercase text-muted mb-1">Available Land (m&sup2;)</label>
-                <input type="number" step="10" min="30" class="form-control form-control-sm font-mono" name="available_land_m2" value="{{ train_result.available_land_m2 }}">
+                <input type="number" step="any" min="30" class="form-control form-control-sm font-mono" name="available_land_m2" value="{{ train_result.available_land_m2 }}">
             </div>
             <div class="col-6 col-md-2">
                 <label class="form-label text-xxs fw-bold text-uppercase text-muted mb-1">Sludge NCV (kcal/kg)</label>
-                <input type="number" step="50" class="form-control form-control-sm font-mono" name="calorific_value_kcal_kg" value="{{ latest_lab.calorific_value_kcal_kg if latest_lab else 2100 }}">
+                <input type="number" step="any" min="100" class="form-control form-control-sm font-mono" name="calorific_value_kcal_kg" value="{{ latest_lab.calorific_value_kcal_kg if latest_lab else 2100 }}">
             </div>
             <div class="col-6 col-md-2">
                 <div class="form-check pt-3">
@@ -394,7 +394,7 @@
                 <span class="badge bg-dark text-white font-mono text-xxs">Yard Full in ~{{ forecast_result.yard_days_to_full }}d</span>
                 {% endif %}
             </div>
-            <div class="card-body">
+            <div class="card-body" style="max-height: 360px; overflow-y: auto;">
                 {% for bp in forecast_result.bay_projections %}
                 <div class="p-3 rounded bg-light border mb-2">
                     <div class="d-flex justify-content-between align-items-center mb-1">

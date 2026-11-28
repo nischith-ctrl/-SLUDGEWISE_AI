@@ -192,9 +192,9 @@
                     <div class="text-xxs font-semibold text-muted mb-2" id="fpStage">{{ twin_state.equipment_nodes[6].stage }}</div>
                     <div id="fpMetricsList" class="border rounded-2 mb-3">
                         {% for mk, mv in twin_state.equipment_nodes[6].metrics.items() %}
-                        <div class="d-flex justify-content-between p-2 border-bottom text-xs">
+                        <div class="d-flex justify-content-between align-items-center gap-2 p-2 border-bottom text-xs">
                             <span class="text-muted">{{ mk }}</span>
-                            <strong class="font-mono text-dark">{{ mv }}</strong>
+                            <strong class="font-mono text-dark text-end">{{ mv }}</strong>
                         </div>
                         {% endfor %}
                     </div>
@@ -270,7 +270,7 @@ function renderFaceplate(node) {
     st.className = `badge text-xxs bg-${node.status === 'CRITICAL' ? 'danger' : (node.status === 'WARNING' ? 'warning text-dark' : 'success')}`;
 
     document.getElementById('fpMetricsList').innerHTML = Object.entries(node.metrics || {}).map(
-        ([k, v]) => `<div class="d-flex justify-content-between p-2 border-bottom text-xs"><span class="text-muted">${k}</span><strong class="font-mono text-dark">${v}</strong></div>`
+        ([k, v]) => `<div class="d-flex justify-content-between align-items-center gap-2 p-2 border-bottom text-xs"><span class="text-muted">${k}</span><strong class="font-mono text-dark text-end">${v}</strong></div>`
     ).join('');
     document.getElementById('fpSopHint').innerHTML = `<strong class="text-dark d-block mb-1">Process Engineering Note</strong>${node.sop_hint || ''}`;
 }

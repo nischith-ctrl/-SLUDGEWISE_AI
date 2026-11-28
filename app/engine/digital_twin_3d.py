@@ -518,6 +518,7 @@ def compile_nim_whatif_scenario(prompt_text: str, plant, db_models: dict) -> dic
     sys_msg = (
         "You are the Physics Compiler for SLUDGEWISE 3D Industrial Digital Twin.\n"
         "Convert the user's wastewater/sludge scenario into realistic physical simulation modifiers.\n"
+        "ONLY set power_outage, pipe_burst, or thermal_fire to true if the user explicitly mentions power/grid outage, pipe burst/leak, or fire/overheat; otherwise set them to false.\n"
         "Respond ONLY with valid JSON matching this schema:\n"
         '{"label": "short scenario title", '
         '"flow_mult": 0.5_to_2.5, '
@@ -550,7 +551,7 @@ def compile_nim_whatif_scenario(prompt_text: str, plant, db_models: dict) -> dic
     is_rain = is_flood or any(w in ql for w in ("rain", "monsoon", "storm", "downpour", "cloudburst", "leachate"))
     is_blackout = any(w in ql for w in ("blackout", "power cut", "power outage", "grid fail", "no power", "electricity fail", "trip"))
     is_burst = any(w in ql for w in ("burst", "rupture", "pipe leak", "broken pipe", "header fail", "pipe fail", "pipeline"))
-    is_fire = any(w in ql for w in ("fire", "burn", "explosion", "thermal runaway", "overheat", "smoke", "Catch fire"))
+    is_fire = any(w in ql for w in ("fire", "burn", "explosion", "thermal runaway", "overheat", "smoke", "catch fire"))
     is_acid = any(w in ql for w in ("acid", "h2s", "gas", "septic", "sump", "smell", "odour"))
     is_cure = any(w in ql for w in ("fix", "cure", "optim", "lime", "afr", "save", "clean"))
     is_surge = any(w in ql for w in ("double", "surge", "shock", "spike", "fail", "blind", "breakdown"))
@@ -585,7 +586,7 @@ def compile_nim_whatif_scenario(prompt_text: str, plant, db_models: dict) -> dic
             "narrative": " ".join(narr_parts)
         }
 
-    # Physics Consistency Guard: ensure explicit disaster keywords always manifest physically in 3D even if LLM under-specifies fields
+    # Physics Consistency Guard: ensure explicit disaster keywords manifest accurately without spurious unrelated flags
     flood_val = float(parsed.get("flood_level_m") or 0.0)
     if is_flood and flood_val < 1.2:
         flood_val = 1.65
@@ -593,9 +594,18 @@ def compile_nim_whatif_scenario(prompt_text: str, plant, db_models: dict) -> dic
     if is_flood and rain_val < 0.75:
         rain_val = 0.90
 
-    blackout_val = bool(parsed.get("power_outage", False)) or is_blackout
-    burst_val = bool(parsed.get("pipe_burst", False)) or is_burst
-    fire_val = bool(parsed.get("thermal_fire", False)) or is_fire
+    blackout_val = is_blackout or (
+        bool(parsed.get("power_outage", False))
+        and any(w in ql for w in ("power", "grid", "electric", "blackout", "outage", "motor", "trip"))
+    )
+    burst_val = is_burst or (
+        bool(parsed.get("pipe_burst", False))
+        and any(w in ql for w in ("pipe", "burst", "rupture", "leak", "line", "header", "hose"))
+    )
+    fire_val = is_fire or (
+        bool(parsed.get("thermal_fire", False))
+        and any(w in ql for w in ("fire", "burn", "smoke", "flame", "explod", "heat", "htc"))
+    )
 
     mods = {
         "key": "custom_nim",
