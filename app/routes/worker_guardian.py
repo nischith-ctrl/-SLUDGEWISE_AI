@@ -7,13 +7,18 @@ from flask import Blueprint, render_template, request, jsonify, session
 from flask_login import login_required, current_user
 
 from app.models import (
-    db, Plant, SludgeBatch, LabAnalysis, WastewaterLog,
-    StorageArea, HandlingIssue
+    db, Plant, SludgeBatch, LabAnalysis, WastewaterLog, DewateringLog,
+    StorageArea, TransportRecord, DisposalRecord, HandlingIssue,
+    RecommendationRecord, SimulationRecord, CostAnalysisRecord,
+    ComplianceChecklistItem, GapAnalysisAssessment, get_system_setting
 )
 from app.engine.worker_guardian import (
     FIELD_PRESET_SCENES,
     generate_preset_field_image_data_url,
     analyze_field_worker_inspection,
+)
+from app.engine.sludge_copilot import (
+    build_comprehensive_sludge_context,
     ask_sludgewise_copilot,
 )
 from app.engine.predictive_brain import (
@@ -219,6 +224,27 @@ def api_copilot():
     data = request.get_json(silent=True) or {}
     active_pid = data.get("plant_id") or session.get("active_plant_id")
     plant = db.session.get(Plant, int(active_pid)) if active_pid else (current_user.plant or Plant.query.first())
-    snap = _build_plant_live_snapshot(plant)
-    res = ask_sludgewise_copilot(data.get("question", ""), plant=plant, db_snapshot=snap)
+    question = data.get("question", "")
+    history = data.get("history") if isinstance(data.get("history"), list) else []
+    current_path = str(data.get("current_path") or "")
+
+    db_models = {
+        "Plant": Plant,
+        "WastewaterLog": WastewaterLog,
+        "SludgeBatch": SludgeBatch,
+        "LabAnalysis": LabAnalysis,
+        "DewateringLog": DewateringLog,
+        "StorageArea": StorageArea,
+        "TransportRecord": TransportRecord,
+        "DisposalRecord": DisposalRecord,
+        "HandlingIssue": HandlingIssue,
+        "RecommendationRecord": RecommendationRecord,
+        "SimulationRecord": SimulationRecord,
+        "CostAnalysisRecord": CostAnalysisRecord,
+        "ComplianceChecklistItem": ComplianceChecklistItem,
+        "GapAnalysisAssessment": GapAnalysisAssessment,
+        "get_system_setting": get_system_setting,
+    }
+    snap = build_comprehensive_sludge_context(plant, db_models, question=question, current_path=current_path)
+    res = ask_sludgewise_copilot(question, plant=plant, db_snapshot=snap, history=history, current_path=current_path)
     return jsonify(res)
