@@ -23,6 +23,10 @@ SCENARIO_PRESETS = {
         "badge": "Live Verified",
         "flow_mult": 1.0,
         "rain_intensity": 0.0,
+        "flood_level_m": 0.0,
+        "power_outage": False,
+        "pipe_burst": False,
+        "thermal_fire": False,
         "ph_override": None,
         "press_ds_delta": 0.0,
         "blower_on": False,
@@ -31,34 +35,94 @@ SCENARIO_PRESETS = {
     },
     "monsoon_breach": {
         "key": "monsoon_breach",
-        "label": "Monsoon Cloudburst (+48h Uncovered Bay Flood)",
-        "badge": "Monsoon Flood",
+        "label": "Monsoon Cloudburst (+48h Uncovered Bay Leachate)",
+        "badge": "Monsoon Rain",
         "flow_mult": 1.32,
         "rain_intensity": 0.92,
+        "flood_level_m": 0.35,
+        "power_outage": False,
+        "pipe_burst": False,
+        "thermal_fire": False,
         "ph_override": 6.6,
         "press_ds_delta": -7.5,
         "blower_on": False,
         "auto_dispatch_afr": False,
-        "narrative": "Heavy monsoon downpour hits open/uncovered drying bays — re-wetting dewatered cake, accelerating bay fill, and overflowing bund leachate channels."
+        "narrative": "Heavy monsoon downpour hits open/uncovered drying bays — re-wetting dewatered cake, raising surface runoff, and overflowing bund leachate channels."
+    },
+    "river_flood": {
+        "key": "river_flood",
+        "label": "Flash River Flood (+1.6m Yard Submergence)",
+        "badge": "River Flood",
+        "flow_mult": 1.95,
+        "rain_intensity": 0.95,
+        "flood_level_m": 1.65,
+        "power_outage": False,
+        "pipe_burst": False,
+        "thermal_fire": False,
+        "ph_override": 6.3,
+        "press_ds_delta": -9.5,
+        "blower_on": False,
+        "auto_dispatch_afr": False,
+        "narrative": "Floodwater (+1.65m) breaches perimeter drains, submerging ground pump aprons, sump rims, and truck weighbridge while elevated press mezzanine remains above water."
     },
     "septic_h2s_surge": {
         "key": "septic_h2s_surge",
         "label": "Acidic Shock (pH 5.5) + Sump H₂S Gas Flashing",
-        "badge": "Acidic H₂S Shock",
+        "badge": "Acidic H₂S",
         "flow_mult": 1.15,
         "rain_intensity": 0.0,
+        "flood_level_m": 0.0,
+        "power_outage": False,
+        "pipe_burst": False,
+        "thermal_fire": False,
         "ph_override": 5.5,
         "press_ds_delta": -4.0,
         "blower_on": False,
         "auto_dispatch_afr": False,
         "narrative": "Acidic effluent drop shifts pKa1 sulfide equilibrium to >96% volatile H2S(g), releasing >120 ppm IDLH gas clouds in the inlet sump and thickener."
     },
+    "power_blackout": {
+        "key": "power_blackout",
+        "label": "MCC Grid Blackout (Motors & Blowers Offline)",
+        "badge": "Grid Blackout",
+        "flow_mult": 1.0,
+        "rain_intensity": 0.0,
+        "flood_level_m": 0.0,
+        "power_outage": True,
+        "pipe_burst": False,
+        "thermal_fire": False,
+        "ph_override": 6.7,
+        "press_ds_delta": -8.0,
+        "blower_on": False,
+        "auto_dispatch_afr": False,
+        "narrative": "Total MCC power loss trips EQ aeration blowers, scrapers, filter press hydraulics, and sump purge fans — causing rapid anaerobic septicity and H2S rise."
+    },
+    "pipe_burst": {
+        "key": "pipe_burst",
+        "label": "High-Pressure Sludge Transfer Header Rupture",
+        "badge": "Pipe Burst",
+        "flow_mult": 1.25,
+        "rain_intensity": 0.0,
+        "flood_level_m": 0.0,
+        "power_outage": False,
+        "pipe_burst": True,
+        "thermal_fire": False,
+        "ph_override": 6.9,
+        "press_ds_delta": -6.5,
+        "blower_on": False,
+        "auto_dispatch_afr": False,
+        "narrative": "Thickener-to-mezzanine sludge header ruptures along the overhead IS-2379 pipe rack, spraying 5.5% TS slurry onto the apron and starving dewatering press feed."
+    },
     "ai_optimized_cure": {
         "key": "ai_optimized_cure",
         "label": "AI Optimal Cure (CPAM + Lime pH 8.5 + AFR Dispatch)",
-        "badge": "AI Optimal Cure",
+        "badge": "AI Cure",
         "flow_mult": 1.0,
         "rain_intensity": 0.0,
+        "flood_level_m": 0.0,
+        "power_outage": False,
+        "pipe_burst": False,
+        "thermal_fire": False,
         "ph_override": 8.5,
         "press_ds_delta": 8.5,
         "blower_on": True,
@@ -188,22 +252,31 @@ def build_verified_3d_twin_state(plant, db_models: dict, scenario_key: str = "li
     ]
     n_bays = max(1, len(bays_3d))
     rain_int = float(scen.get("rain_intensity", 0.0))
-    auto_disp = bool(scen.get("auto_dispatch_afr", False))
+    flood_target_m = float(scen.get("flood_level_m", 0.0))
+    power_outage = bool(scen.get("power_outage", False))
+    pipe_burst = bool(scen.get("pipe_burst", False))
+    thermal_fire = bool(scen.get("thermal_fire", False))
+    auto_disp = bool(scen.get("auto_dispatch_afr", False)) and (not power_outage) and (flood_target_m < 1.0)
+    blower_effective = bool(scen.get("blower_on", False)) and (not power_outage)
 
     keyframes = []
     for hrs, label in horizons_hours:
         days_elapsed = hrs / 24.0
         added_cake_total_kg = eff_daily_cake_kg * days_elapsed
+        kf_flood_m = round(
+            flood_target_m * (0.45 if hrs == 0 else min(1.0, 0.72 + 0.28 * min(1.0, hrs / 72.0))),
+            2
+        ) if flood_target_m > 0.0 else 0.0
 
         h2s_step = compute_h2s_confined_space_risk(
             ph=eff_ph,
-            sulphide_mg_kg=eff_sulphide,
+            sulphide_mg_kg=eff_sulphide * (1.35 if power_outage else 1.0),
             organic_fraction_pct=eff_vss,
-            moisture_pct=round(100.0 - eff_cake_ds + rain_int * 10.0, 1),
-            holding_days=4.0 + days_elapsed,
-            ambient_temp_c=32.0,
+            moisture_pct=round(min(98.0, 100.0 - eff_cake_ds + rain_int * 10.0 + kf_flood_m * 6.0), 1),
+            holding_days=4.0 + days_elapsed + (2.5 if power_outage else 0.0),
+            ambient_temp_c=38.0 if thermal_fire else 32.0,
             is_enclosed_or_pit=True,
-            forced_ventilation_on=bool(scen.get("blower_on", False))
+            forced_ventilation_on=blower_effective
         )
 
         bay_states = []
@@ -215,7 +288,8 @@ def build_verified_3d_twin_state(plant, db_models: dict, scenario_key: str = "li
         for b in bays_3d:
             share_kg = added_cake_total_kg / n_bays
             rain_water_gain_kg = (rain_int * 420.0 * min(days_elapsed, 4.0)) if not b["is_covered"] else 0.0
-            proj_kg = b["base_quantity_kg"] + share_kg + rain_water_gain_kg
+            flood_water_gain_kg = (max(0.0, kf_flood_m - 0.35) * 950.0) if (kf_flood_m > 0.35 and (not b["is_covered"] or kf_flood_m > 0.9)) else 0.0
+            proj_kg = b["base_quantity_kg"] + share_kg + rain_water_gain_kg + flood_water_gain_kg
 
             dispatched_trucks_step = 0
             if auto_disp and hrs >= 6:
@@ -228,7 +302,9 @@ def build_verified_3d_twin_state(plant, db_models: dict, scenario_key: str = "li
                 overflow_bays += 1
 
             bay_leachate = 0.0
-            if not b["is_covered"] and rain_int > 0.2:
+            if kf_flood_m > 0.45:
+                bay_leachate = min(1.0, kf_flood_m * 0.65)
+            elif not b["is_covered"] and rain_int > 0.2:
                 bay_leachate = min(1.0, rain_int * (0.45 + 0.55 * (util_pct / 100.0)))
             elif eff_cake_ds < 19.0 and util_pct > 75.0:
                 bay_leachate = min(0.85, (20.0 - eff_cake_ds) * 0.08)
@@ -249,26 +325,31 @@ def build_verified_3d_twin_state(plant, db_models: dict, scenario_key: str = "li
                 "auto_trucks_dispatched": dispatched_trucks_step
             })
 
-        daily_cost_inr = round(eff_daily_cake_kg * (0.95 if auto_disp else 2.15) + eff_daily_ds_kg * 0.85, 0)
+        hazard_penalty = (18500.0 if kf_flood_m >= 0.8 else 0.0) + (12000.0 if pipe_burst else 0.0) + (9500.0 if power_outage else 0.0)
+        daily_cost_inr = round(eff_daily_cake_kg * (0.95 if auto_disp else 2.15) + eff_daily_ds_kg * 0.85 + hazard_penalty, 0)
         cum_cost_inr = round(daily_cost_inr * max(1.0, days_elapsed), 0)
 
         keyframes.append({
             "hours": hrs,
             "label": label,
-            "cake_ds_pct": round(eff_cake_ds - (rain_int * 5.5 if hrs > 0 else 0.0), 1),
+            "cake_ds_pct": round(max(11.0, eff_cake_ds - (rain_int * 4.5 + kf_flood_m * 2.5 if hrs > 0 else 0.0)), 1),
             "daily_cake_kg": eff_daily_cake_kg,
-            "filtrate_return_m3_day": eff_filtrate_m3_day,
+            "filtrate_return_m3_day": 0.0 if (power_outage or pipe_burst) else eff_filtrate_m3_day,
             "disturbed_h2s_ppm": h2s_step["disturbed_burst_h2s_ppm"],
             "static_h2s_ppm": h2s_step["static_headspace_h2s_ppm"],
             "o2_pct": h2s_step["predicted_o2_pct"],
             "ptw_status": h2s_step["ptw_status"],
-            "risk_tier": h2s_step["risk_tier"],
-            "rain_intensity": rain_int if hrs > 0 or scenario_key == "monsoon_breach" else 0.0,
+            "risk_tier": "CRITICAL" if (h2s_step["risk_tier"] == "CRITICAL" or kf_flood_m >= 0.8 or pipe_burst or thermal_fire or power_outage) else h2s_step["risk_tier"],
+            "rain_intensity": rain_int if hrs > 0 or scenario_key in ("monsoon_breach", "river_flood") else 0.0,
+            "flood_level_m": kf_flood_m,
+            "power_outage": power_outage,
+            "pipe_burst": pipe_burst,
+            "thermal_fire": thermal_fire,
             "leachate_breach_risk": round(leachate_breach_risk, 2),
             "overflow_bays_count": overflow_bays,
             "yard_utilization_pct": round((total_qty_t / max(1.0, total_cap_t)) * 100.0, 1),
             "cumulative_cost_inr": cum_cost_inr,
-            "truck_active": auto_disp or any(t.current_status in ("Dispatched", "In Transit") for t in transports),
+            "truck_active": False if (power_outage or kf_flood_m >= 0.9) else (auto_disp or any(t.current_status in ("Dispatched", "In Transit") for t in transports)),
             "bays": bay_states
         })
 
@@ -441,6 +522,10 @@ def compile_nim_whatif_scenario(prompt_text: str, plant, db_models: dict) -> dic
         '{"label": "short scenario title", '
         '"flow_mult": 0.5_to_2.5, '
         '"rain_intensity": 0.0_to_1.0, '
+        '"flood_level_m": 0.0_to_2.2, '
+        '"power_outage": true_or_false, '
+        '"pipe_burst": true_or_false, '
+        '"thermal_fire": true_or_false, '
         '"ph_override": 4.8_to_9.5, '
         '"press_ds_delta": -12.0_to_12.0, '
         '"blower_on": true_or_false, '
@@ -461,35 +546,71 @@ def compile_nim_whatif_scenario(prompt_text: str, plant, db_models: dict) -> dic
     parsed = extract_json_object(nim_res.get("text", "")) if nim_res.get("ok") else {}
     ql = q.lower()
 
+    is_flood = any(w in ql for w in ("flood", "inundat", "submerg", "waterlog", "cyclone", "tsunami", "overflow"))
+    is_rain = is_flood or any(w in ql for w in ("rain", "monsoon", "storm", "downpour", "cloudburst", "leachate"))
+    is_blackout = any(w in ql for w in ("blackout", "power cut", "power outage", "grid fail", "no power", "electricity fail", "trip"))
+    is_burst = any(w in ql for w in ("burst", "rupture", "pipe leak", "broken pipe", "header fail", "pipe fail", "pipeline"))
+    is_fire = any(w in ql for w in ("fire", "burn", "explosion", "thermal runaway", "overheat", "smoke", "Catch fire"))
+    is_acid = any(w in ql for w in ("acid", "h2s", "gas", "septic", "sump", "smell", "odour"))
+    is_cure = any(w in ql for w in ("fix", "cure", "optim", "lime", "afr", "save", "clean"))
+    is_surge = any(w in ql for w in ("double", "surge", "shock", "spike", "fail", "blind", "breakdown"))
+
     if not parsed:
-        is_rain = any(w in ql for w in ("rain", "monsoon", "storm", "flood", "leachate"))
-        is_acid = any(w in ql for w in ("acid", "h2s", "gas", "septic", "sump", "smell", "odour"))
-        is_cure = any(w in ql for w in ("fix", "cure", "optim", "lime", "afr", "save", "clean"))
-        is_surge = any(w in ql for w in ("double", "surge", "shock", "spike", "fail", "blind", "breakdown"))
-        parsed = {
-            "label": f"Simulated: {q[:44] or 'Custom Plant Perturbation'}",
-            "flow_mult": 1.65 if is_surge else 1.15,
-            "rain_intensity": 0.88 if is_rain else 0.0,
-            "ph_override": 8.5 if is_cure else (5.6 if is_acid else 6.8),
-            "press_ds_delta": 8.0 if is_cure else (-7.0 if (is_surge or is_rain) else -2.0),
-            "blower_on": bool(is_cure),
-            "auto_dispatch_afr": bool(is_cure),
-            "narrative": (
+        narr_parts = []
+        if is_flood:
+            narr_parts.append("Flash floodwater rises +1.65m across the plant apron, submerging lower pump foundations, wet well rims, and transport weighbridge while the elevated filter press deck stays above crest.")
+        if is_blackout:
+            narr_parts.append("MCC power blackout stops clarifier scrapers, blowers, and filter press hydraulics simultaneously, triggering rapid anaerobic H2S buildup.")
+        if is_burst:
+            narr_parts.append("Overhead IS-2379 sludge header ruptures mid-rack, spraying 5.5% TS slurry across the central corridor and cutting press throughput.")
+        if is_fire:
+            narr_parts.append("HTC thermal reactor excursion generates high-temperature smoke plume; isolate feed and trigger deluge cooling.")
+        if not narr_parts:
+            narr_parts.append(
                 "Dynamic hydraulic & conditioning perturbation propagated from headworks clarifier to dewatering mezzanine "
                 "and storage yard bunds; adjust CPAM & lime dosing to restore safe operating margin."
             )
+        parsed = {
+            "label": f"Simulated: {q[:44] or 'Custom Plant Perturbation'}",
+            "flow_mult": 1.85 if is_flood else (1.65 if is_surge else 1.15),
+            "rain_intensity": 0.92 if is_rain else 0.0,
+            "flood_level_m": 1.65 if is_flood else 0.0,
+            "power_outage": is_blackout,
+            "pipe_burst": is_burst,
+            "thermal_fire": is_fire,
+            "ph_override": 8.5 if is_cure else (5.6 if is_acid else 6.6),
+            "press_ds_delta": 8.0 if is_cure else (-9.0 if (is_flood or is_blackout or is_burst) else (-7.0 if (is_surge or is_rain) else -2.0)),
+            "blower_on": bool(is_cure) and (not is_blackout),
+            "auto_dispatch_afr": bool(is_cure) and (not is_flood) and (not is_blackout),
+            "narrative": " ".join(narr_parts)
         }
+
+    # Physics Consistency Guard: ensure explicit disaster keywords always manifest physically in 3D even if LLM under-specifies fields
+    flood_val = float(parsed.get("flood_level_m") or 0.0)
+    if is_flood and flood_val < 1.2:
+        flood_val = 1.65
+    rain_val = float(parsed.get("rain_intensity") or 0.0)
+    if is_flood and rain_val < 0.75:
+        rain_val = 0.90
+
+    blackout_val = bool(parsed.get("power_outage", False)) or is_blackout
+    burst_val = bool(parsed.get("pipe_burst", False)) or is_burst
+    fire_val = bool(parsed.get("thermal_fire", False)) or is_fire
 
     mods = {
         "key": "custom_nim",
         "label": str(parsed.get("label") or f"NIM Simulation: {q[:38]}"),
         "badge": "NIM Simulation",
         "flow_mult": float(max(0.4, min(2.6, float(parsed.get("flow_mult", 1.2))))),
-        "rain_intensity": float(max(0.0, min(1.0, float(parsed.get("rain_intensity", 0.0))))),
+        "rain_intensity": float(max(0.0, min(1.0, rain_val))),
+        "flood_level_m": float(max(0.0, min(2.4, flood_val))),
+        "power_outage": blackout_val,
+        "pipe_burst": burst_val,
+        "thermal_fire": fire_val,
         "ph_override": float(max(4.8, min(9.5, float(parsed.get("ph_override", 6.9))))),
         "press_ds_delta": float(max(-12.0, min(12.0, float(parsed.get("press_ds_delta", 0.0))))),
-        "blower_on": bool(parsed.get("blower_on", False)),
-        "auto_dispatch_afr": bool(parsed.get("auto_dispatch_afr", False)),
+        "blower_on": bool(parsed.get("blower_on", False)) and (not blackout_val),
+        "auto_dispatch_afr": bool(parsed.get("auto_dispatch_afr", False)) and (not blackout_val) and (flood_val < 1.0),
         "narrative": str(parsed.get("narrative") or "Custom NVIDIA NIM physical simulation active."),
         "nim_model": nim_res.get("model") or "physics-compiler-fallback",
         "nim_latency_ms": nim_res.get("latency_ms", 15),

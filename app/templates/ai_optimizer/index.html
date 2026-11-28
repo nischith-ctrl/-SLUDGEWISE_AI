@@ -199,7 +199,7 @@
                         <div class="p-3 rounded bg-light border h-100">
                             <div class="text-xxs text-muted text-uppercase fw-bold">Optimal CPAM Dose</div>
                             <div class="fs-4 fw-bold text-success font-mono mt-1" id="optDoseVal">{{ poly_result.optimal.dose_kg_t_ds }}</div>
-                            <div class="text-xxs text-muted">kg/t DS (vs {{ poly_result.baseline.dose_kg_t_ds }} current)</div>
+                            <div class="text-xxs text-muted" id="optBaselineSubtitle">kg/t DS (vs {{ poly_result.baseline.dose_kg_t_ds }} current)</div>
                         </div>
                     </div>
                     <div class="col-6 col-md-3">
@@ -251,7 +251,7 @@
             </h6>
             <span class="text-xs text-muted">Evaluates complete 2-stage and 3-stage ETP trains conserving dry solids across Thickening &rarr; Dewatering &rarr; Drying &rarr; Disposal</span>
         </div>
-        <span class="badge bg-primary-subtle text-primary border border-primary-subtle text-xs">
+        <span class="badge badge-wrap bg-primary-subtle text-primary border border-primary-subtle text-xs">
             Top Train: <strong id="topTrainBadge">{{ train_result.recommended_train.name }}</strong>
         </span>
     </div>
@@ -566,19 +566,27 @@
     // Live AJAX Polymer Optimization
     document.getElementById('polymerOptForm').addEventListener('submit', async (e) => {
         e.preventDefault();
+        const btn = e.target.querySelector('button[type="submit"]');
+        const prevBtnHtml = btn ? btn.innerHTML : '';
+        if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Predicting...'; }
         const fd = new FormData(e.target);
         const payload = Object.fromEntries(fd.entries());
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
         const resp = await fetch('{{ url_for("ai_optimizer.api_polymer_optimize") }}', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
             body: JSON.stringify(payload)
         });
         const res = await resp.json();
+        if (btn) { btn.disabled = false; btn.innerHTML = prevBtnHtml; }
         if (res.error) {
             window.showSludgeToast(res.error, 'danger');
             return;
         }
         document.getElementById('optDoseVal').textContent = res.optimal.dose_kg_t_ds;
+        if (document.getElementById('optBaselineSubtitle') && res.baseline) {
+            document.getElementById('optBaselineSubtitle').textContent = `kg/t DS (vs ${res.baseline.dose_kg_t_ds} current)`;
+        }
         document.getElementById('optDsVal').textContent = res.optimal.predicted_cake_ds_pct + '%';
         document.getElementById('optDsCi').textContent = `90% CI: ${res.optimal.ci_low_ds_pct}–${res.optimal.ci_high_ds_pct}%`;
         document.getElementById('optNtuVal').innerHTML = `${res.optimal.predicted_filtrate_ntu} <span class="fs-6">NTU</span>`;
@@ -628,15 +636,20 @@
     // Live AJAX Multi-Stage Train Synthesis
     document.getElementById('trainOptForm').addEventListener('submit', async (e) => {
         e.preventDefault();
+        const btn = e.target.querySelector('button[type="submit"]');
+        const prevBtnHtml = btn ? btn.innerHTML : '';
+        if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Synthesizing...'; }
         const fd = new FormData(e.target);
         const payload = Object.fromEntries(fd.entries());
         payload.has_waste_heat = document.getElementById('wasteHeatChk').checked;
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
         const resp = await fetch('{{ url_for("ai_optimizer.api_train_optimize") }}', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
             body: JSON.stringify(payload)
         });
         const res = await resp.json();
+        if (btn) { btn.disabled = false; btn.innerHTML = prevBtnHtml; }
         if (res.error) {
             window.showSludgeToast(res.error, 'danger');
             return;
@@ -664,9 +677,10 @@
 
     // Live SCADA Surge Event Simulator
     document.getElementById('btnTriggerSurge').addEventListener('click', async () => {
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
         const resp = await fetch('{{ url_for("ai_optimizer.api_simulate_anomaly") }}', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
             body: JSON.stringify({})
         });
         const res = await resp.json();

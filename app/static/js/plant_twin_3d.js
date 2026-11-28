@@ -119,8 +119,8 @@ export class SludgeWisePlantTwin3D {
         this.controls.maxDistance = 125;
 
         // Crisp Architectural Daylight + Control Room Rim Lighting
-        const hemi = new THREE.HemisphereLight(0xe2e8f0, 0x0f172a, 0.95);
-        this.scene.add(hemi);
+        this.hemiLight = new THREE.HemisphereLight(0xe2e8f0, 0x0f172a, 0.95);
+        this.scene.add(this.hemiLight);
 
         this.sunLight = new THREE.DirectionalLight(0xfffbeb, 2.35);
         this.sunLight.position.set(34, 52, 30);
@@ -133,12 +133,18 @@ export class SludgeWisePlantTwin3D {
         this.sunLight.shadow.bias = -0.0004;
         this.scene.add(this.sunLight);
 
-        const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.65);
-        fillLight.position.set(-35, 22, -25);
-        this.scene.add(fillLight);
+        this.fillLight = new THREE.DirectionalLight(0x93c5fd, 0.65);
+        this.fillLight.position.set(-35, 22, -25);
+        this.scene.add(this.fillLight);
 
         this.softSprite = createSoftCircleTexture();
         this.concreteTex = createConcreteTexture();
+
+        this.currentFloodLevel = 0.0;
+        this.targetFloodLevel = 0.0;
+        this.activePowerOutage = false;
+        this.activePipeBurst = false;
+        this.activeThermalFire = false;
 
         this.plantRoot = new THREE.Group();
         this.scene.add(this.plantRoot);
@@ -153,6 +159,24 @@ export class SludgeWisePlantTwin3D {
         ground.rotation.x = -Math.PI / 2;
         ground.receiveShadow = true;
         this.scene.add(ground);
+
+        // Dynamic Rising 3D Floodwater Surface (animated ripples & height from flood_level_m)
+        const floodGeo = new THREE.PlaneGeometry(156, 106, 40, 28);
+        this.floodBasePos = Float32Array.from(floodGeo.attributes.position.array);
+        this.floodMat = new THREE.MeshStandardMaterial({
+            color: 0x0e7490,
+            emissive: 0x082f49,
+            emissiveIntensity: 0.3,
+            roughness: 0.14,
+            metalness: 0.35,
+            transparent: true,
+            opacity: 0.0
+        });
+        this.floodWater = new THREE.Mesh(floodGeo, this.floodMat);
+        this.floodWater.rotation.x = -Math.PI / 2;
+        this.floodWater.position.set(0, -0.35, 0);
+        this.floodWater.visible = false;
+        this.scene.add(this.floodWater);
 
         // Concrete Process Apron Slab
         const slab = new THREE.Mesh(
@@ -809,12 +833,13 @@ export class SludgeWisePlantTwin3D {
         const ccrBody = new THREE.Mesh(new THREE.BoxGeometry(8.2, 3.4, 4.4), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7 }));
         ccrBody.position.y = 1.7;
         ccrBody.castShadow = true;
-        const ccrGlass = new THREE.Mesh(
-            new THREE.BoxGeometry(5.6, 1.2, 0.12),
-            new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.45, roughness: 0.1 })
-        );
+        this.ccrGlassMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.45, roughness: 0.1 });
+        const ccrGlass = new THREE.Mesh(new THREE.BoxGeometry(5.6, 1.2, 0.12), this.ccrGlassMat);
         ccrGlass.position.set(0, 2.0, -2.22);
-        ccrG.add(ccrBody, ccrGlass);
+        this.hazardBeaconMat = new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x10b981, emissiveIntensity: 0.4, roughness: 0.2 });
+        this.hazardBeacon = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.55, 16), this.hazardBeaconMat);
+        this.hazardBeacon.position.set(3.2, 3.75, -1.4);
+        ccrG.add(ccrBody, ccrGlass, this.hazardBeacon);
         this.plantRoot.add(ccrG);
 
         // Pitless Electronic Weighbridge Platform (x = +12, z = +14.8)
@@ -989,6 +1014,59 @@ export class SludgeWisePlantTwin3D {
         });
         this.rainPoints = new THREE.Points(rGeo, this.rainMat);
         this.plantRoot.add(this.rainPoints);
+
+        // 4. Pipe Burst Sludge Spray & Apron Spill Puddle (at pipe rack x=5.2, z=-0.3)
+        const burstCount = 90;
+        const burstPos = new Float32Array(burstCount * 3);
+        this.burstSeeds = [];
+        for (let i = 0; i < burstCount; i++) {
+            this.burstSeeds.push({ phase: Math.random(), vx: (Math.random() - 0.5) * 3.8, vz: (Math.random() - 0.5) * 3.8 });
+        }
+        const bGeo = new THREE.BufferGeometry();
+        bGeo.setAttribute('position', new THREE.BufferAttribute(burstPos, 3));
+        this.burstMat = new THREE.PointsMaterial({
+            color: 0xd97706,
+            size: 0.75,
+            map: this.softSprite,
+            transparent: true,
+            opacity: 0.0,
+            depthWrite: false
+        });
+        this.burstPoints = new THREE.Points(bGeo, this.burstMat);
+        this.burstPuddleMat = new THREE.MeshStandardMaterial({
+            color: 0x78350f,
+            emissive: 0x451a03,
+            emissiveIntensity: 0.35,
+            roughness: 0.18,
+            transparent: true,
+            opacity: 0.0
+        });
+        this.burstPuddle = new THREE.Mesh(new THREE.CircleGeometry(4.6, 28), this.burstPuddleMat);
+        this.burstPuddle.rotation.x = -Math.PI / 2;
+        this.burstPuddle.position.set(5.2, 0.19, -0.3);
+        this.plantRoot.add(this.burstPoints, this.burstPuddle);
+
+        // 5. Thermal Fire & Smoke Plume at HTC Reactor (x=17.5, y=4.6, z=-10.2)
+        const fireCount = 65;
+        const firePos = new Float32Array(fireCount * 3);
+        this.fireSeeds = [];
+        for (let i = 0; i < fireCount; i++) {
+            this.fireSeeds.push({ phase: Math.random(), spread: (Math.random() - 0.5) * 2.2 });
+        }
+        const fiGeo = new THREE.BufferGeometry();
+        fiGeo.setAttribute('position', new THREE.BufferAttribute(firePos, 3));
+        this.fireMat = new THREE.PointsMaterial({
+            color: 0xf97316,
+            size: 2.1,
+            map: this.softSprite,
+            transparent: true,
+            opacity: 0.0,
+            depthWrite: false
+        });
+        this.firePoints = new THREE.Points(fiGeo, this.fireMat);
+        this.fireLight = new THREE.PointLight(0xf97316, 0.0, 22);
+        this.fireLight.position.set(17.5, 5.5, -10.2);
+        this.plantRoot.add(this.firePoints, this.fireLight);
     }
 
     setXrayMode(enabled) {
@@ -1046,11 +1124,41 @@ export class SludgeWisePlantTwin3D {
         }
 
         const rain = kf.rain_intensity || 0;
+        this.targetFloodLevel = Math.max(0, kf.flood_level_m || 0);
+        this.activePowerOutage = !!kf.power_outage;
+        this.activePipeBurst = !!kf.pipe_burst;
+        this.activeThermalFire = !!kf.thermal_fire;
+
         if (this.rainMat) {
             this.rainMat.opacity = rain > 0.05 ? Math.min(0.75, rain * 0.8) : 0.0;
         }
-        if (this.sunLight) {
-            this.sunLight.intensity = rain > 0.4 ? 1.25 : 2.35;
+        if (this.sunLight && this.hemiLight && this.fillLight) {
+            if (this.activePowerOutage) {
+                this.sunLight.intensity = 0.55;
+                this.hemiLight.intensity = 0.28;
+                this.fillLight.intensity = 0.22;
+            } else if (rain > 0.4 || this.targetFloodLevel >= 0.4) {
+                this.sunLight.intensity = 1.25;
+                this.hemiLight.intensity = 0.72;
+                this.fillLight.intensity = 0.5;
+            } else {
+                this.sunLight.intensity = 2.35;
+                this.hemiLight.intensity = 0.95;
+                this.fillLight.intensity = 0.65;
+            }
+        }
+        if (this.ccrGlassMat) {
+            this.ccrGlassMat.color.setHex(this.activePowerOutage ? 0xdc2626 : 0x38bdf8);
+            this.ccrGlassMat.emissive.setHex(this.activePowerOutage ? 0x7f1d1d : 0x0284c7);
+            this.ccrGlassMat.emissiveIntensity = this.activePowerOutage ? 0.65 : 0.45;
+        }
+        if (this.burstMat && this.burstPuddleMat) {
+            this.burstMat.opacity = this.activePipeBurst ? 0.88 : 0.0;
+            this.burstPuddleMat.opacity = this.activePipeBurst ? 0.85 : 0.0;
+        }
+        if (this.fireMat && this.fireLight) {
+            this.fireMat.opacity = this.activeThermalFire ? 0.82 : 0.0;
+            this.fireLight.intensity = this.activeThermalFire ? 5.0 : 0.0;
         }
     }
 
@@ -1136,38 +1244,79 @@ export class SludgeWisePlantTwin3D {
             }
         }
 
-        // Mechanical Equipment Kinematics
-        if (this.barRake) this.barRake.position.y = ((elapsed * 0.7) % 2.2) - 1.1;
-        if (this.flashImpeller) this.flashImpeller.rotation.y = elapsed * 14.0;
-        if (this.flocPaddle) this.flocPaddle.rotation.y = elapsed * 1.4;
-        if (this.clarifierBridge) this.clarifierBridge.rotation.y = elapsed * 0.22;
-        if (this.thickenerRake) this.thickenerRake.rotation.y = -elapsed * 0.18;
-        if (this.craneBridge) this.craneBridge.position.x = Math.sin(elapsed * 0.35) * 3.2;
+        // Mechanical Equipment Kinematics (halted cleanly during Grid Blackout)
+        if (!this.activePowerOutage) {
+            if (this.barRake) this.barRake.position.y = ((elapsed * 0.7) % 2.2) - 1.1;
+            if (this.flashImpeller) this.flashImpeller.rotation.y = elapsed * 14.0;
+            if (this.flocPaddle) this.flocPaddle.rotation.y = elapsed * 1.4;
+            if (this.clarifierBridge) this.clarifierBridge.rotation.y = elapsed * 0.22;
+            if (this.thickenerRake) this.thickenerRake.rotation.y = -elapsed * 0.18;
+            if (this.craneBridge) this.craneBridge.position.x = Math.sin(elapsed * 0.35) * 3.2;
 
-        (this.pressMovingParts || []).forEach(part => {
-            if (part.mode === 'spin') {
-                part.mesh.rotation.x = elapsed * 7.0;
-            } else if (part.mode === 'squeeze') {
-                const sq = Math.sin(elapsed * 1.6) * 0.055 * (part.idx - 6.5);
-                part.mesh.position.x = part.baseX - sq;
+            (this.pressMovingParts || []).forEach(part => {
+                if (part.mode === 'spin') {
+                    part.mesh.rotation.x = elapsed * 7.0;
+                } else if (part.mode === 'squeeze') {
+                    const sq = Math.sin(elapsed * 1.6) * 0.055 * (part.idx - 6.5);
+                    part.mesh.position.x = part.baseX - sq;
+                }
+            });
+        }
+
+        // Dynamic Rising 3D Floodwater Surface & Ripples
+        this.currentFloodLevel += (this.targetFloodLevel - this.currentFloodLevel) * Math.min(1.0, dt * 2.8);
+        if (this.floodWater && this.floodBasePos) {
+            if (this.currentFloodLevel > 0.03) {
+                this.floodWater.visible = true;
+                this.floodWater.position.y = this.currentFloodLevel;
+                this.floodMat.opacity = Math.min(0.84, 0.42 + this.currentFloodLevel * 0.24);
+                const wPos = this.floodWater.geometry.attributes.position;
+                const arr = wPos.array;
+                for (let i = 0; i < wPos.count; i++) {
+                    const bx = this.floodBasePos[i * 3];
+                    const by = this.floodBasePos[i * 3 + 1];
+                    arr[i * 3 + 2] = Math.sin(bx * 0.24 + elapsed * 2.2) * 0.07 + Math.cos(by * 0.22 + elapsed * 1.6) * 0.05;
+                }
+                wPos.needsUpdate = true;
+            } else {
+                this.floodWater.visible = false;
             }
-        });
+        }
 
-        // Patrol Worker & Form 10 Truck
+        // Patrol Worker (evacuates onto elevated mezzanine stairs during flood >= 0.6m) & Form 10 Truck
         if (this.workerGroup) {
-            this.workerGroup.position.x = -8 + Math.sin(elapsed * 0.45) * 8.0;
+            if (this.currentFloodLevel >= 0.6) {
+                this.workerGroup.position.set(5.3, 1.95, -2.4);
+            } else {
+                this.workerGroup.position.y = 0.18;
+                this.workerGroup.position.z = 9.6;
+                this.workerGroup.position.x = -8 + Math.sin(elapsed * 0.45) * 8.0;
+            }
         }
         const kf = (this.data?.keyframes || [])[this.currentFrameIdx] || {};
+        const anyCritical = (kf.disturbed_h2s_ppm || 0) >= 100 || this.targetFloodLevel >= 0.4 || this.activePowerOutage || this.activePipeBurst || this.activeThermalFire;
+        if (this.hazardBeaconMat) {
+            if (anyCritical) {
+                const strobe = 0.45 + 0.55 * Math.abs(Math.sin(elapsed * 6.5));
+                this.hazardBeaconMat.color.setHex(0xef4444);
+                this.hazardBeaconMat.emissive.setHex(0xef4444);
+                this.hazardBeaconMat.emissiveIntensity = 0.6 + strobe * 1.4;
+            } else {
+                this.hazardBeaconMat.color.setHex(0x10b981);
+                this.hazardBeaconMat.emissive.setHex(0x10b981);
+                this.hazardBeaconMat.emissiveIntensity = 0.4;
+            }
+        }
         if (this.truckGroup) {
-            if (kf.truck_active) {
+            if (kf.truck_active && !this.activePowerOutage && this.currentFloodLevel < 0.9) {
                 this.truckGroup.position.x = ((elapsed * 6.5) % 78) - 36;
             } else {
                 this.truckGroup.position.x = 12.0;
             }
         }
 
-        // Pipe & Conveyor Flow Sprites + EQ Bubbles
-        if (this.flowPoints) {
+        // Pipe & Conveyor Flow Sprites + EQ Bubbles (halted during Power Blackout)
+        if (this.flowPoints && !this.activePowerOutage) {
             const pArr = this.flowPoints.geometry.attributes.position.array;
             const vTmp = new THREE.Vector3();
             this.flowParticles.forEach((fp, i) => {
@@ -1214,6 +1363,31 @@ export class SludgeWisePlantTwin3D {
                 if (rArr[i * 3 + 1] < 0.2) rArr[i * 3 + 1] = 32.0;
             }
             this.rainPoints.geometry.attributes.position.needsUpdate = true;
+        }
+
+        // Pipe Burst Sludge Jet Spray
+        if (this.burstPoints && this.burstMat && this.burstMat.opacity > 0.01) {
+            const bArr = this.burstPoints.geometry.attributes.position.array;
+            this.burstSeeds.forEach((s, i) => {
+                const life = (s.phase + elapsed * 1.15) % 1.0;
+                bArr[i * 3] = 5.2 + s.vx * life;
+                bArr[i * 3 + 1] = Math.max(0.2, 4.6 - 4.4 * life * life);
+                bArr[i * 3 + 2] = -0.3 + s.vz * life;
+            });
+            this.burstPoints.geometry.attributes.position.needsUpdate = true;
+        }
+
+        // HTC Reactor Thermal Fire Plume
+        if (this.firePoints && this.fireMat && this.fireMat.opacity > 0.01) {
+            const fiArr = this.firePoints.geometry.attributes.position.array;
+            this.fireSeeds.forEach((s, i) => {
+                const life = (s.phase + elapsed * 0.75) % 1.0;
+                fiArr[i * 3] = 17.5 + Math.sin(life * 6.0 + i) * 0.7 + s.spread * life;
+                fiArr[i * 3 + 1] = 4.6 + life * 5.8;
+                fiArr[i * 3 + 2] = -10.2 + Math.cos(life * 5.0 + i) * 0.7;
+            });
+            this.firePoints.geometry.attributes.position.needsUpdate = true;
+            if (this.fireLight) this.fireLight.intensity = 4.0 + Math.sin(elapsed * 18.0) * 1.8;
         }
 
         this.controls.update();

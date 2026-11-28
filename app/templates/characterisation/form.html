@@ -343,9 +343,10 @@ document.addEventListener('DOMContentLoaded', function() {
     document.querySelectorAll('.btn-load-preset').forEach(btn => {
         btn.addEventListener('click', async () => {
             const presetKey = btn.getAttribute('data-preset');
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
             const resp = await fetch('{{ url_for("ai_optimizer.api_parse_lab_report") }}', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
                 body: JSON.stringify({ preset_key: presetKey })
             });
             const data = await resp.json();
@@ -361,8 +362,10 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         const fd = new FormData();
         fd.append('file', fileInput.files[0]);
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
         const resp = await fetch('{{ url_for("ai_optimizer.api_parse_lab_report") }}', {
             method: 'POST',
+            headers: { 'X-CSRFToken': csrfToken },
             body: fd
         });
         const data = await resp.json();

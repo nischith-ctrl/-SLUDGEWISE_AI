@@ -283,7 +283,6 @@
                 </div>
             </div>
         </div>
-    </div>
 
     <!-- Top-3 Multi-Criteria Radar Chart -->
     <div class="col-12">
@@ -362,27 +361,28 @@
 
                         <div class="col-md-4">
                             <label class="form-label text-xs fw-bold text-muted text-uppercase">Sludge Stream Type *</label>
-                            <select name="sludge_type" id="inputSludgeType" class="form-select" required>
-                                <option value="Primary Chemical Sludge">Primary Chemical Sludge (Coagulant / PAC / FeCl3)</option>
-                                <option value="Secondary Biological Sludge">Secondary Biological Sludge (Activated / MBBR / WAS)</option>
-                                <option value="Combined/Tertiary Sludge" selected>Combined Chemical + Biological Sludge</option>
-                                <option value="DAF Float Sludge">DAF Float Sludge (Oil, Grease & Skimmings)</option>
-                                <option value="Anaerobic Digestate">Anaerobic Digestate / High Volatile Solids</option>
+                            <select name="sludge_type" id="inputSludgeType" class="form-select form-select-sm" required>
+                                {% set cur_st = form_params.sludge_type if form_params else 'Combined/Tertiary Sludge' %}
+                                <option value="Primary Chemical Sludge" {% if cur_st == 'Primary Chemical Sludge' %}selected{% endif %}>Primary Chemical Sludge (Coagulant / PAC / FeCl3)</option>
+                                <option value="Secondary Biological Sludge" {% if cur_st == 'Secondary Biological Sludge' %}selected{% endif %}>Secondary Biological Sludge (Activated / MBBR / WAS)</option>
+                                <option value="Combined/Tertiary Sludge" {% if cur_st == 'Combined/Tertiary Sludge' %}selected{% endif %}>Combined Chemical + Biological Sludge</option>
+                                <option value="DAF Float Sludge" {% if cur_st == 'DAF Float Sludge' %}selected{% endif %}>DAF Float Sludge (Oil, Grease & Skimmings)</option>
+                                <option value="Anaerobic Digestate" {% if cur_st == 'Anaerobic Digestate' %}selected{% endif %}>Anaerobic Digestate / High Volatile Solids</option>
                             </select>
                         </div>
 
                         <div class="col-md-4">
                             <label class="form-label text-xs fw-bold text-muted text-uppercase">Daily Wet Sludge Mass *</label>
-                            <div class="input-group">
+                            <div class="input-group input-group-sm">
                                 <input type="number" step="10" min="10" name="daily_sludge_kg" id="inputDailySludge" class="form-control font-mono" value="{{ form_params.daily_sludge_kg if form_params else '8500' }}" required>
-                                <span class="input-group-text bg-light text-muted text-xs">kg/day</span>
+                                <span class="input-group-text bg-light text-muted text-xs">kg/d</span>
                             </div>
                             <div class="form-text text-xxs">Raw wet sludge generated before dewatering.</div>
                         </div>
 
                         <div class="col-md-3">
                             <label class="form-label text-xs fw-bold text-muted text-uppercase">Current Moisture Content *</label>
-                            <div class="input-group">
+                            <div class="input-group input-group-sm">
                                 <input type="number" step="0.1" min="50" max="99.5" name="current_moisture_pct" id="inputMoisture" class="form-control font-mono" value="{{ form_params.current_moisture_pct if form_params else '96.5' }}" required>
                                 <span class="input-group-text bg-light text-muted text-xs">% H₂O</span>
                             </div>
@@ -391,7 +391,7 @@
 
                         <div class="col-md-3">
                             <label class="form-label text-xs fw-bold text-muted text-uppercase">Target Desired Solids *</label>
-                            <div class="input-group">
+                            <div class="input-group input-group-sm">
                                 <input type="number" step="1" min="5" max="95" name="desired_solids_pct" id="inputDesiredSolids" class="form-control font-mono" value="{{ form_params.desired_solids_pct if form_params else '30' }}" required>
                                 <span class="input-group-text bg-light text-muted text-xs">% DS</span>
                             </div>
@@ -400,47 +400,52 @@
 
                         <div class="col-md-3">
                             <label class="form-label text-xs fw-bold text-muted text-uppercase">Available Land / Floor Area *</label>
-                            <select name="available_land" class="form-select" required>
-                                <option value="Very Limited (< 50 m²)">Very Limited (&lt; 50 m²) - Indoor Only</option>
-                                <option value="Moderate (50-200 m²)" selected>Moderate (50 - 200 m²)</option>
-                                <option value="Large (> 200 m²)">Large (&gt; 200 m²) - Space for Drying Beds</option>
+                            <select name="available_land" class="form-select form-select-sm" required>
+                                {% set cur_land = form_params.available_land if form_params else 'Moderate (50-200 m²)' %}
+                                <option value="Very Limited (< 50 m²)" {% if cur_land == 'Very Limited (< 50 m²)' %}selected{% endif %}>Very Limited (&lt; 50 m²) - Indoor Only</option>
+                                <option value="Moderate (50-200 m²)" {% if cur_land == 'Moderate (50-200 m²)' %}selected{% endif %}>Moderate (50 - 200 m²)</option>
+                                <option value="Large (> 200 m²)" {% if cur_land == 'Large (> 200 m²)' %}selected{% endif %}>Large (&gt; 200 m²) - Space for Drying Beds</option>
                             </select>
                         </div>
 
                         <div class="col-md-3">
                             <label class="form-label text-xs fw-bold text-muted text-uppercase">Electricity & Power Supply *</label>
-                            <select name="electricity_availability" class="form-select" required>
-                                <option value="Limited / Low Power">Limited / Low Power Budget</option>
-                                <option value="Standard 3-Phase Grid" selected>Standard 3-Phase Industrial Grid</option>
-                                <option value="Surplus / Captive Power">Surplus / Captive Thermal & Power</option>
+                            <select name="electricity_availability" class="form-select form-select-sm" required>
+                                {% set cur_elec = form_params.electricity_availability if form_params else 'Standard 3-Phase Grid' %}
+                                <option value="Limited / Low Power" {% if cur_elec == 'Limited / Low Power' %}selected{% endif %}>Limited / Low Power Budget</option>
+                                <option value="Standard 3-Phase Grid" {% if cur_elec == 'Standard 3-Phase Grid' %}selected{% endif %}>Standard 3-Phase Industrial Grid</option>
+                                <option value="Surplus / Captive Power" {% if cur_elec == 'Surplus / Captive Power' %}selected{% endif %}>Surplus / Captive Thermal & Power</option>
                             </select>
                         </div>
 
                         <div class="col-md-4">
                             <label class="form-label text-xs fw-bold text-muted text-uppercase">Budget Category *</label>
-                            <select name="budget_category" class="form-select" required>
-                                <option value="Low CapEx">Low CapEx (Minimize Equipment Purchase)</option>
-                                <option value="Balanced CapEx/OpEx" selected>Balanced CapEx / OpEx</option>
-                                <option value="High Automation CapEx">High Automation (Low Labor / Minimal OpEx)</option>
+                            <select name="budget_category" class="form-select form-select-sm" required>
+                                {% set cur_bgt = form_params.budget_category if form_params else 'Balanced CapEx/OpEx' %}
+                                <option value="Low CapEx" {% if cur_bgt == 'Low CapEx' %}selected{% endif %}>Low CapEx (Minimize Equipment Purchase)</option>
+                                <option value="Balanced CapEx/OpEx" {% if cur_bgt == 'Balanced CapEx/OpEx' %}selected{% endif %}>Balanced CapEx / OpEx</option>
+                                <option value="High Automation CapEx" {% if cur_bgt == 'High Automation CapEx' %}selected{% endif %}>High Automation (Low Labor / Minimal OpEx)</option>
                             </select>
                         </div>
 
                         <div class="col-md-4">
                             <label class="form-label text-xs fw-bold text-muted text-uppercase">Operational Schedule *</label>
-                            <select name="operational_mode" class="form-select" required>
-                                <option value="Continuous 24/7 Automated" selected>Continuous 24/7 Automated Shift</option>
-                                <option value="Batch / Single Shift">Batch / 1-2 Shifts Daily (8-16 hrs)</option>
+                            <select name="operational_mode" class="form-select form-select-sm" required>
+                                {% set cur_mode = form_params.operational_mode if form_params else 'Continuous 24/7 Automated' %}
+                                <option value="Continuous 24/7 Automated" {% if cur_mode == 'Continuous 24/7 Automated' %}selected{% endif %}>Continuous 24/7 Automated Shift</option>
+                                <option value="Batch / Single Shift" {% if cur_mode == 'Batch / Single Shift' %}selected{% endif %}>Batch / 1-2 Shifts Daily (8-16 hrs)</option>
                             </select>
                         </div>
 
                         <div class="col-md-4">
                             <label class="form-label text-xs fw-bold text-muted text-uppercase">Handling Difficulties / EHS Flag *</label>
-                            <select name="handling_difficulty" class="form-select" required>
-                                <option value="Standard" selected>Standard Industrial Sludge</option>
-                                <option value="Odor / H2S Sensitive">Odor / H₂S Sensitive (Vapor Containment Needed)</option>
-                                <option value="Sticky / Oily">Sticky / Oily / High Greases (Cloth Blinding Risk)</option>
-                                <option value="Abrasive / Mineral">Abrasive / High Silica Grit (Scroll Wear Risk)</option>
-                                <option value="Fine Colloidal / Slimes">Fine Colloidal / Difficult Settling</option>
+                            <select name="handling_difficulty" class="form-select form-select-sm" required>
+                                {% set cur_hd = form_params.handling_difficulty if form_params else 'Standard' %}
+                                <option value="Standard" {% if cur_hd == 'Standard' %}selected{% endif %}>Standard Industrial Sludge</option>
+                                <option value="Odor / H2S Sensitive" {% if cur_hd == 'Odor / H2S Sensitive' %}selected{% endif %}>Odor / H₂S Sensitive (Vapor Containment Needed)</option>
+                                <option value="Sticky / Oily" {% if cur_hd == 'Sticky / Oily' %}selected{% endif %}>Sticky / Oily / High Greases (Cloth Blinding Risk)</option>
+                                <option value="Abrasive / Mineral" {% if cur_hd == 'Abrasive / Mineral' %}selected{% endif %}>Abrasive / High Silica Grit (Scroll Wear Risk)</option>
+                                <option value="Fine Colloidal / Slimes" {% if cur_hd == 'Fine Colloidal / Slimes' %}selected{% endif %}>Fine Colloidal / Difficult Settling</option>
                             </select>
                         </div>
                     </div>

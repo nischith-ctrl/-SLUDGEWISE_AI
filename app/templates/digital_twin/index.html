@@ -151,9 +151,12 @@
                 <!-- Inline Natural-Language NVIDIA NIM Scenario Simulator + Active Physics Narrative -->
                 <div class="row g-2 align-items-center pt-2" style="border-top: 1px solid #1e293b;">
                     <div class="col-lg-6">
-                        <div class="text-xxs text-secondary-light">
-                            <strong class="text-brand me-1" id="hudHorizonTitle">LIVE VERIFIED:</strong>
-                            <span id="hudScenarioNarrative">{{ twin_state.scenario.narrative }}</span>
+                        <div class="d-flex flex-wrap align-items-center gap-2 text-xxs text-secondary-light">
+                            <span class="badge bg-success-subtle text-success border font-mono text-xxs" id="hudHazardPill">NOMINAL OPS</span>
+                            <div>
+                                <strong class="text-brand me-1" id="hudHorizonTitle">LIVE VERIFIED:</strong>
+                                <span id="hudScenarioNarrative">{{ twin_state.scenario.narrative }}</span>
+                            </div>
                         </div>
                     </div>
                     <div class="col-lg-6">
@@ -163,7 +166,7 @@
                             </span>
                             <input type="text" id="nimWhatIfInput" class="form-control form-control-sm border-0 text-white"
                                    style="background:#131d31; color:#f8fafc;"
-                                   placeholder="Describe a plant event (e.g. 'Monsoon storm while dyeing flow surges 50%')">
+                                   placeholder="Try: 'What if a flood hits the plant?', 'Grid blackout', or 'Sludge pipe burst'">
                             <button class="btn btn-brand btn-sm" type="button" id="btnRunNimWhatIf">
                                 Simulate in 3D
                             </button>
@@ -294,6 +297,26 @@ function syncHudToFrame(idx) {
 
     const dot = document.getElementById('hudStatusDot');
     dot.className = (kf.risk_tier === 'CRITICAL' || kf.overflow_bays_count > 0) ? 'pulse-dot-danger' : 'pulse-dot';
+
+    const hazardPill = document.getElementById('hudHazardPill');
+    if (hazardPill) {
+        const flags = [];
+        if ((kf.flood_level_m || 0) >= 0.4) flags.push(`FLOOD +${Number(kf.flood_level_m).toFixed(2)}m`);
+        if (kf.power_outage) flags.push('GRID BLACKOUT');
+        if (kf.pipe_burst) flags.push('PIPE RUPTURE');
+        if (kf.thermal_fire) flags.push('HTC FIRE');
+        if ((kf.disturbed_h2s_ppm || 0) >= 100) flags.push('IDLH H₂S');
+        if (flags.length > 0) {
+            hazardPill.textContent = flags.join(' • ');
+            hazardPill.className = 'badge badge-wrap bg-danger text-white font-mono text-xxs';
+        } else if ((kf.rain_intensity || 0) > 0.3 || (kf.disturbed_h2s_ppm || 0) >= 15) {
+            hazardPill.textContent = (kf.rain_intensity || 0) > 0.3 ? 'STORM ALERT' : 'ELEVATED H₂S';
+            hazardPill.className = 'badge badge-wrap bg-warning text-dark font-mono text-xxs';
+        } else {
+            hazardPill.textContent = 'NOMINAL OPS';
+            hazardPill.className = 'badge bg-success-subtle text-success border font-mono text-xxs';
+        }
+    }
 
     const metaMap = {};
     (currentState.storage_bays || []).forEach(b => { metaMap[b.area_code] = b; });

@@ -346,6 +346,28 @@ main .table td {
     border-color: var(--brand-primary);
     box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.12);
 }
+
+/* Overflow, Narrow Input-Group & Badge Wrapping Safeguards */
+#page-content-wrapper {
+    min-width: 0;
+    overflow-x: clip;
+}
+main .card {
+    min-width: 0;
+}
+main .input-group .form-control {
+    min-width: 68px;
+}
+main .input-group-text {
+    padding-left: 0.45rem;
+    padding-right: 0.45rem;
+    white-space: nowrap;
+}
+.badge-wrap {
+    white-space: normal;
+    text-align: left;
+    line-height: 1.35;
+}
 main .accordion-button {
     background-color: #f8fafc !important;
     color: var(--text-main) !important;
