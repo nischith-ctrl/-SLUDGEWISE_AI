@@ -596,6 +596,29 @@ main .table-dark .badge.bg-dark {
     border-radius: 0.45rem;
 }
 
+/* Interactive 3D Hover Telemetry Card */
+.twin-hover-card {
+    position: absolute;
+    pointer-events: none;
+    z-index: 25;
+    width: 278px;
+    background: rgba(9, 16, 29, 0.94);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(52, 211, 153, 0.5);
+    border-radius: 0.5rem;
+    padding: 0.58rem 0.72rem;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.48);
+    color: #f8fafc;
+    font-size: 0.73rem;
+    line-height: 1.35;
+}
+.twin-hover-card.hover-crit {
+    border-color: rgba(239, 68, 68, 0.85);
+}
+.twin-hover-card.hover-warn {
+    border-color: rgba(245, 158, 11, 0.85);
+}
+
 /* Status Indicators */
 .pulse-dot {
     width: 8px;

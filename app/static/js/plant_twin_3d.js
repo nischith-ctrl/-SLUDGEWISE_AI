@@ -55,12 +55,53 @@ function createConcreteTexture() {
     return tex;
 }
 
+function createCorrugatedSteelTexture() {
+    const c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 128;
+    const ctx = c.getContext('2d');
+    for (let x = 0; x < 128; x += 8) {
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(x, 0, 4, 128);
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(x + 4, 0, 4, 128);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(6, 4);
+    return tex;
+}
+
+function createHazardStripeTexture() {
+    const c = document.createElement('canvas');
+    c.width = 64;
+    c.height = 64;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#eab308';
+    ctx.fillRect(0, 0, 64, 64);
+    ctx.fillStyle = '#0f172a';
+    for (let i = -64; i < 128; i += 24) {
+        ctx.beginPath();
+        ctx.moveTo(i, 0);
+        ctx.lineTo(i + 12, 0);
+        ctx.lineTo(i - 20, 64);
+        ctx.lineTo(i - 32, 64);
+        ctx.closePath();
+        ctx.fill();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(16, 1);
+    return tex;
+}
+
 export class SludgeWisePlantTwin3D {
-    constructor(containerEl, pinLayerEl, initialData, onSelectNode) {
+    constructor(containerEl, pinLayerEl, initialData, onSelectNode, hoverCardEl = null) {
         this.container = containerEl;
         this.pinLayer = pinLayerEl;
         this.data = initialData;
         this.onSelectNode = onSelectNode || (() => {});
+        this.hoverCardEl = hoverCardEl || document.getElementById('twinHoverCard');
 
         this.currentFrameIdx = 0;
         this.isPlaying = false;
@@ -68,13 +109,23 @@ export class SludgeWisePlantTwin3D {
         this.showLabels = true;
         this.xrayMode = false;
         this.showPipes = true;
+        this.hoverInfoEnabled = true;
 
         this.clickableMeshes = [];
         this.pinItems = [];
         this.bayGroups = [];
         this.xrayMaterials = [];
+        this.yardLightBulbs = [];
         this.pipeGroup = null;
         this.clock = new THREE.Clock();
+
+        this.activeFlowMult = 1.0;
+        this.activeOverloaded = false;
+        this.activeMixerFailed = false;
+        this.activeClarifierFailed = false;
+        this.activeThickenerFailed = false;
+        this.activePressFailed = false;
+        this.activePolymerFailed = false;
 
         try {
             this._initThree();
@@ -139,6 +190,8 @@ export class SludgeWisePlantTwin3D {
 
         this.softSprite = createSoftCircleTexture();
         this.concreteTex = createConcreteTexture();
+        this.corrugatedTex = createCorrugatedSteelTexture();
+        this.hazardTex = createHazardStripeTexture();
 
         this.currentFloodLevel = 0.0;
         this.targetFloodLevel = 0.0;
@@ -218,6 +271,55 @@ export class SludgeWisePlantTwin3D {
         walk.rotation.x = -Math.PI / 2;
         walk.position.set(-1, 0.17, 9.6);
         this.scene.add(walk);
+
+        // Industrial Hazard Safety Curb & 6 Perimeter Floodlight Masts
+        const hazCurb = new THREE.Mesh(
+            new THREE.BoxGeometry(76, 0.14, 0.35),
+            new THREE.MeshStandardMaterial({ map: this.hazardTex, roughness: 0.65 })
+        );
+        hazCurb.position.set(-1, 0.12, 10.9);
+        this.scene.add(hazCurb);
+
+        const poleMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.7, roughness: 0.35 });
+        [[-38, -14], [-10, -14], [24, -14], [-38, 19], [0, 19], [34, 19]].forEach(([lx, lz]) => {
+            const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 10.5, 10), poleMat);
+            pole.position.set(lx, 5.25, lz);
+            const arm = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.14, 0.25), poleMat);
+            arm.position.set(lx, 10.45, lz > 0 ? lz - 0.45 : lz + 0.45);
+            const bulbMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe });
+            const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.16, 0.38), bulbMat);
+            bulb.position.set(lx, 10.34, lz > 0 ? lz - 0.75 : lz + 0.75);
+            this.scene.add(pole, arm, bulb);
+            this.yardLightBulbs.push(bulbMat);
+        });
+
+        // Ground Hover Highlight Ring
+        this.hoverRingMat = new THREE.MeshBasicMaterial({
+            color: 0x34d399,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.85
+        });
+        this.hoverRing = new THREE.Mesh(new THREE.RingGeometry(2.6, 3.15, 36), this.hoverRingMat);
+        this.hoverRing.rotation.x = -Math.PI / 2;
+        this.hoverRing.position.y = 0.22;
+        this.hoverRing.visible = false;
+        this.scene.add(this.hoverRing);
+    }
+
+    _addSafetyLadder(parent, x, y0, y1, z, railMat) {
+        const h = Math.max(0.5, y1 - y0);
+        [-0.18, 0.18].forEach(ox => {
+            const st = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, h, 6), railMat);
+            st.position.set(x + ox, y0 + h / 2, z);
+            parent.add(st);
+        });
+        for (let ry = y0 + 0.35; ry < y1; ry += 0.42) {
+            const rung = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.36, 6), railMat);
+            rung.rotation.z = Math.PI / 2;
+            rung.position.set(x, ry, z);
+            parent.add(rung);
+        }
     }
 
     _addRailingRect(parent, w, d, y, railMat) {
@@ -248,10 +350,12 @@ export class SludgeWisePlantTwin3D {
         return curve;
     }
 
-    _registerNodeHitbox(parent, geo, posY, nodeData, pinAnchorWorld) {
+    _registerNodeHitbox(parent, geo, posY, nodeData, pinAnchorWorld, hoverRadius = 3.2) {
         const hit = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ visible: false }));
         hit.position.y = posY;
-        hit.userData = { nodeData };
+        const wx = parent.position.x;
+        const wz = parent.position.z;
+        hit.userData = { nodeData, centerWorld: [wx, wz], hoverRadius };
         parent.add(hit);
         this.clickableMeshes.push(hit);
 
@@ -373,12 +477,13 @@ export class SludgeWisePlantTwin3D {
             m.castShadow = true;
             eqG.add(m);
         });
-        const eqLiquid = new THREE.Mesh(
+        this.eqLiquid = new THREE.Mesh(
             new THREE.BoxGeometry(eqW - 0.5, 2.65, eqD - 0.5),
             new THREE.MeshStandardMaterial({ color: data.facility?.influent_hex || '#1e3a5f', roughness: 0.16, metalness: 0.18, transparent: true, opacity: 0.84 })
         );
-        eqLiquid.position.y = 1.35;
-        eqG.add(eqLiquid);
+        this.eqLiquid.position.y = 1.35;
+        eqG.add(this.eqLiquid);
+        this._addSafetyLadder(eqG, -eqW / 2 - 0.2, 0.2, eqH + 0.4, 0, railYellowMat);
 
         // Submerged Coarse Diffuser Grid (visible in X-Ray!) + Top Catwalk & Railings
         for (let dx = -2.4; dx <= 2.4; dx += 1.6) {
@@ -422,7 +527,8 @@ export class SludgeWisePlantTwin3D {
         const fmShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 3.2, 8), steelMat);
         const fmBlade = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.18, 0.14), steelMat);
         fmBlade.position.y = -0.9;
-        const fmMotor = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.65, 14), pumpGreenMat);
+        this.fmMotorMat = new THREE.MeshStandardMaterial({ color: 0x059669, metalness: 0.55, roughness: 0.32, emissive: 0x000000 });
+        const fmMotor = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.65, 14), this.fmMotorMat);
         fmMotor.position.y = 2.05;
         this.flashImpeller.add(fmShaft, fmBlade);
         fmMotor.position.set(-1.4, 4.35, 0);
@@ -467,11 +573,12 @@ export class SludgeWisePlantTwin3D {
         clarG.add(launderRing);
 
         // Inner Settling Zone Water + Central Stilling Well
-        const clarWater = new THREE.Mesh(
+        this.clarWaterMat = new THREE.MeshStandardMaterial({ color: 0x1e40af, roughness: 0.16, transparent: true, opacity: 0.78 });
+        this.clarWater = new THREE.Mesh(
             new THREE.CylinderGeometry(cRad - 0.7, cRad - 0.7, 0.2, 40),
-            new THREE.MeshStandardMaterial({ color: 0x1e40af, roughness: 0.16, transparent: true, opacity: 0.78 })
+            this.clarWaterMat
         );
-        clarWater.position.y = 3.05;
+        this.clarWater.position.y = 3.05;
         const feedwell = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 1.8, 24, 1, true), darkSteelMat);
         feedwell.material.side = THREE.DoubleSide;
         feedwell.position.y = 2.6;
@@ -481,7 +588,8 @@ export class SludgeWisePlantTwin3D {
             new THREE.MeshStandardMaterial({ color: 0x453528, roughness: 0.9 })
         );
         bottomCone.position.y = 0.6;
-        clarG.add(clarWater, feedwell, bottomCone);
+        clarG.add(this.clarWater, feedwell, bottomCone);
+        this._addSafetyLadder(clarG, 0, 0.2, 3.55, cRad + 0.18, railYellowMat);
 
         // Rotating Truss Bridge + Submerged Bottom Scraper Blades
         this.clarifierBridge = new THREE.Group();
@@ -511,7 +619,7 @@ export class SludgeWisePlantTwin3D {
         this.ocemsBeacon.position.set(-4.8, 2.1, 5.2);
         clarG.add(ocemsCab, this.ocemsBeacon);
 
-        this._registerNodeHitbox(clarG, new THREE.CylinderGeometry(6.0, 6.0, 4.6, 20), 2.3, eqNodes.clarifier_unit, [-8.2, 5.3, -3.5]);
+        this._registerNodeHitbox(clarG, new THREE.CylinderGeometry(6.0, 6.0, 4.6, 20), 2.3, eqNodes.clarifier_unit, [-8.2, 5.3, -3.5], 5.8);
         this.plantRoot.add(clarG);
 
         // ==================== STAGE 5: GRAVITY SLUDGE THICKENER & SCREW PUMPS (x = +0.8, z = -9.2) ====================
@@ -521,14 +629,15 @@ export class SludgeWisePlantTwin3D {
         const thWall = new THREE.Mesh(new THREE.CylinderGeometry(3.1, 2.8, 3.6, 32), concreteWallMat);
         thWall.position.y = 1.8;
         thWall.castShadow = true;
-        const thSludge = new THREE.Mesh(
+        this.thSludge = new THREE.Mesh(
             new THREE.CylinderGeometry(2.9, 2.9, 0.2, 28),
             new THREE.MeshStandardMaterial({ color: 0x4a3728, roughness: 0.45 })
         );
-        thSludge.position.y = 3.25;
+        this.thSludge.position.y = 3.25;
         this.thickenerRake = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.22, 0.45), railYellowMat);
         this.thickenerRake.position.y = 3.72;
-        thickG.add(thWall, thSludge, this.thickenerRake);
+        thickG.add(thWall, this.thSludge, this.thickenerRake);
+        this._addSafetyLadder(thickG, 3.12, 0.2, 3.6, 0, railYellowMat);
 
         // Duty + Standby Progressive Cavity Screw Pumps on Pedestals
         [-1.3, 1.3].forEach(px => {
@@ -718,6 +827,7 @@ export class SludgeWisePlantTwin3D {
         // ==================== STAGE 9: VERIFIED HAZARDOUS STORAGE SHEDS / BAYS (x = +25..+35) ====================
         const bays = data.storage_bays || [];
         const roofMat = new THREE.MeshStandardMaterial({
+            map: this.corrugatedTex,
             color: 0x334155,
             metalness: 0.55,
             roughness: 0.42,
@@ -830,7 +940,10 @@ export class SludgeWisePlantTwin3D {
         // Central Control Room (CCR) & MCC Electrical Building (x = -30, z = +14.8)
         const ccrG = new THREE.Group();
         ccrG.position.set(-30, 0, 9.2);
-        const ccrBody = new THREE.Mesh(new THREE.BoxGeometry(8.2, 3.4, 4.4), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7 }));
+        const ccrBody = new THREE.Mesh(
+            new THREE.BoxGeometry(8.2, 3.4, 4.4),
+            new THREE.MeshStandardMaterial({ map: this.corrugatedTex, color: 0x334155, roughness: 0.65 })
+        );
         ccrBody.position.y = 1.7;
         ccrBody.castShadow = true;
         this.ccrGlassMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.45, roughness: 0.1 });
@@ -840,6 +953,24 @@ export class SludgeWisePlantTwin3D {
         this.hazardBeacon = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.55, 16), this.hazardBeaconMat);
         this.hazardBeacon.position.set(3.2, 3.75, -1.4);
         ccrG.add(ccrBody, ccrGlass, this.hazardBeacon);
+        const ccrNode = {
+            node_id: 'ccr_mcc',
+            tag: 'CCR-MCC',
+            title: 'Central Control Room & MCC Switchgear',
+            stage: 'Stage 10 • SCADA Telemetry & Power Distribution',
+            status: this.data?.keyframes?.[0]?.power_outage ? 'CRITICAL' : 'HEALTHY',
+            metrics: {
+                'Plant Load': `${this.data?.design_limits?.hydraulic_load_pct ?? 80}% Hydraulic Cap.`,
+                'Main Busbar': this.data?.keyframes?.[0]?.power_outage ? 'OFFLINE (DG STANDBY)' : '415V 3-Phase Synchronized',
+                'SCADA Integrity': `${this.data?.ocems_guard?.ocems_integrity_score_pct ?? 100}% Verified`
+            },
+            hover_telemetry: {
+                equipment_state: this.data?.keyframes?.[0]?.power_outage ? 'MCC BLACKOUT TRIP' : 'ALL FEEDERS ENERGIZED',
+                alert_note: 'Monitors OCEMS mass-balance, VFD mixers, and 4-gas PTW interlocks'
+            },
+            sop_hint: 'Houses 415V Motor Control Center, VFD drives, and live OCEMS server.'
+        };
+        this._registerNodeHitbox(ccrG, new THREE.BoxGeometry(8.5, 4.0, 4.8), 2.0, ccrNode, null, 4.2);
         this.plantRoot.add(ccrG);
 
         // Pitless Electronic Weighbridge Platform (x = +12, z = +14.8)
@@ -930,6 +1061,17 @@ export class SludgeWisePlantTwin3D {
         this.filtrateCurve = this._addPipeRun(this.pipeGroup, [
             [8.4, 1.1, -1.1], [4.5, 4.75, 0.3], [-13.2, 4.75, 0.3], [-24.0, 3.4, -2.0]
         ], 0.12, waterPipeMat); // Ground Filtrate Receiver -> Overhead Return -> Equalization Basin
+
+        // Industrial Red Handwheel Isolation Valves & Flanges on Pipe Rack
+        const valveMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, metalness: 0.4, roughness: 0.35 });
+        [[5.2, 4.6, -0.3], [-3.5, 4.75, 0.3], [0.8, 3.1, -7.8]].forEach(([vx, vy, vz]) => {
+            const flange = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.14, 12), darkSteelMat);
+            flange.rotation.z = Math.PI / 2;
+            flange.position.set(vx, vy, vz);
+            const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.04, 8, 16), valveMat);
+            wheel.position.set(vx, vy + 0.34, vz);
+            this.pipeGroup.add(flange, wheel);
+        });
 
         this.plantRoot.add(this.pipeGroup);
 
@@ -1067,6 +1209,38 @@ export class SludgeWisePlantTwin3D {
         this.fireLight = new THREE.PointLight(0xf97316, 0.0, 22);
         this.fireLight.position.set(17.5, 5.5, -10.2);
         this.plantRoot.add(this.firePoints, this.fireLight);
+
+        // 6. Hydraulic Capacity Overload Rim Spill Foam Spray (EQ Tank, Clarifier, Thickener)
+        const ovCount = 120;
+        const ovPos = new Float32Array(ovCount * 3);
+        this.overloadSeeds = [];
+        for (let i = 0; i < ovCount; i++) {
+            const bucket = i % 3;
+            const ang = Math.random() * Math.PI * 2;
+            const src = bucket === 0
+                ? { ox: -26.2 + Math.cos(ang) * 3.6, oz: -3.5 + Math.sin(ang) * 3.0, topY: 3.35, nx: Math.cos(ang), nz: Math.sin(ang) }
+                : (bucket === 1
+                    ? { ox: -8.2 + Math.cos(ang) * 5.65, oz: -3.5 + Math.sin(ang) * 5.65, topY: 3.45, nx: Math.cos(ang), nz: Math.sin(ang) }
+                    : { ox: 0.8 + Math.cos(ang) * 3.1, oz: -9.2 + Math.sin(ang) * 3.1, topY: 3.65, nx: Math.cos(ang), nz: Math.sin(ang) });
+            this.overloadSeeds.push({ ...src, phase: Math.random() });
+        }
+        const ovGeo = new THREE.BufferGeometry();
+        ovGeo.setAttribute('position', new THREE.BufferAttribute(ovPos, 3));
+        this.overloadSprayMat = new THREE.PointsMaterial({
+            color: 0xfef3c7,
+            size: 0.65,
+            map: this.softSprite,
+            transparent: true,
+            opacity: 0.0,
+            depthWrite: false
+        });
+        this.overloadSprayPoints = new THREE.Points(ovGeo, this.overloadSprayMat);
+        this.plantRoot.add(this.overloadSprayPoints);
+    }
+
+    setHoverInfoEnabled(enabled) {
+        this.hoverInfoEnabled = enabled;
+        if (!enabled) this._hideHoverCard();
     }
 
     setXrayMode(enabled) {
@@ -1128,6 +1302,37 @@ export class SludgeWisePlantTwin3D {
         this.activePowerOutage = !!kf.power_outage;
         this.activePipeBurst = !!kf.pipe_burst;
         this.activeThermalFire = !!kf.thermal_fire;
+        this.activeFlowMult = kf.flow_mult || 1.0;
+        this.activeOverloaded = !!kf.is_overloaded;
+        this.activeMixerFailed = !!kf.mixer_failed;
+        this.activeClarifierFailed = !!kf.clarifier_failed;
+        this.activeThickenerFailed = !!kf.thickener_failed;
+        this.activePressFailed = !!kf.press_failed;
+        this.activePolymerFailed = !!kf.polymer_failed;
+
+        // Dynamic tank fill elevation & overload spill
+        const fillBoost = Math.min(1.22, Math.max(0.7, 0.72 + (kf.hydraulic_load_pct || 80) / 360.0));
+        if (this.eqLiquid) {
+            this.eqLiquid.scale.y = fillBoost;
+            this.eqLiquid.position.y = 1.325 * fillBoost;
+        }
+        if (this.clarWater && this.clarWaterMat) {
+            this.clarWater.position.y = this.activeOverloaded ? 3.38 : 3.05;
+            this.clarWaterMat.color.setHex((this.activeClarifierFailed || this.activeMixerFailed || this.activeOverloaded) ? 0x78350f : 0x1e40af);
+        }
+        if (this.thSludge) {
+            this.thSludge.position.y = (this.activePressFailed || this.activePipeBurst || this.activeOverloaded) ? 3.55 : 3.25;
+        }
+        if (this.fmMotorMat) {
+            this.fmMotorMat.color.setHex(this.activeMixerFailed ? 0xef4444 : 0x059669);
+            this.fmMotorMat.emissive.setHex(this.activeMixerFailed ? 0xb91c1c : 0x000000);
+        }
+        if (this.overloadSprayMat) {
+            this.overloadSprayMat.opacity = this.activeOverloaded ? 0.85 : 0.0;
+        }
+        (this.yardLightBulbs || []).forEach(bMat => {
+            bMat.color.setHex(this.activePowerOutage ? 0x7f1d1d : 0xe0f2fe);
+        });
 
         if (this.rainMat) {
             this.rainMat.opacity = rain > 0.05 ? Math.min(0.75, rain * 0.8) : 0.0;
@@ -1219,6 +1424,30 @@ export class SludgeWisePlantTwin3D {
             }
         });
 
+        this.renderer.domElement.addEventListener('pointermove', (ev) => {
+            if (!this.hoverInfoEnabled) {
+                this._hideHoverCard();
+                return;
+            }
+            const rect = this.renderer.domElement.getBoundingClientRect();
+            this.pointer.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
+            this.pointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
+            this.raycaster.setFromCamera(this.pointer, this.camera);
+            const hits = this.raycaster.intersectObjects(this.clickableMeshes, false);
+            if (hits.length > 0 && hits[0].object.userData?.nodeData) {
+                const hitObj = hits[0].object;
+                this.renderer.domElement.style.cursor = 'pointer';
+                this._showHoverCard(hitObj.userData, ev.clientX - rect.left, ev.clientY - rect.top, rect.width, rect.height);
+            } else {
+                this.renderer.domElement.style.cursor = 'grab';
+                this._hideHoverCard();
+            }
+        });
+
+        this.renderer.domElement.addEventListener('pointerleave', () => {
+            this._hideHoverCard();
+        });
+
         window.addEventListener('resize', () => {
             if (!this.container || !this.renderer) return;
             const w = this.container.clientWidth || 800;
@@ -1227,6 +1456,96 @@ export class SludgeWisePlantTwin3D {
             this.camera.updateProjectionMatrix();
             this.renderer.setSize(w, h);
         });
+    }
+
+    _hideHoverCard() {
+        if (this.hoverCardEl) this.hoverCardEl.style.display = 'none';
+        if (this.hoverRing) this.hoverRing.visible = false;
+    }
+
+    _showHoverCard(uData, px, py, stageW, stageH) {
+        const node = uData.nodeData;
+        if (!node) return;
+        const esc = (s) => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
+        // Resolve live telemetry (or live timeline bay state for storage sheds)
+        let ht = node.hover_telemetry || {};
+        let dynStatus = node.status || 'HEALTHY';
+        if (String(node.node_id || '').startsWith('bay_')) {
+            const kf = (this.data?.keyframes || [])[this.currentFrameIdx] || {};
+            const bayMeta = (this.data?.storage_bays || []).find(b => `bay_${b.area_code}` === node.node_id);
+            const bayKf = (kf.bays || []).find(b => b.area_code === node.tag);
+            const massKg = bayKf ? bayKf.projected_kg : (bayMeta?.base_quantity_kg || 0);
+            const capKg = bayMeta?.capacity_kg || 40000;
+            const util = bayKf ? bayKf.utilization_pct : (bayMeta?.base_utilization_pct || 0);
+            const age = bayKf ? bayKf.oldest_batch_days : (bayMeta?.base_oldest_days || 0);
+            const lim = bayMeta?.max_days_limit || 90;
+            if (util >= 100 || (bayKf && bayKf.rule8_90d_breach)) dynStatus = 'CRITICAL';
+            else if (util >= 80 || (bayMeta && !bayMeta.is_covered)) dynStatus = 'WARNING';
+            else dynStatus = 'HEALTHY';
+            ht = {
+                volume_held_l: Math.round(massKg * 0.92),
+                design_capacity_l: Math.round(capKg * 0.92),
+                fill_pct: util,
+                intake_l_hr: Math.round((kf.daily_cake_kg || 0) / 24),
+                outtake_l_hr: (bayKf && bayKf.auto_trucks_dispatched) ? Math.round((bayKf.auto_trucks_dispatched * 8500) / 24) : 0,
+                solids_pct: kf.cake_ds_pct || 29.5,
+                equipment_state: `${bayMeta?.is_covered ? 'COVERED SHED' : 'OPEN BAY'} • Age ${age}/${lim}d`,
+                alert_note: (bayKf && bayKf.leachate_level > 0.25) ? `Bund leachate seepage risk ${Math.round(bayKf.leachate_level * 100)}%` : 'Cake containment normal'
+            };
+        }
+
+        if (this.hoverRing && uData.centerWorld) {
+            this.hoverRing.visible = true;
+            this.hoverRing.position.set(uData.centerWorld[0], 0.24, uData.centerWorld[1]);
+            const sc = (uData.hoverRadius || 3.2) / 2.85;
+            this.hoverRing.scale.set(sc, sc, 1);
+            this.hoverRingMat.color.setHex(dynStatus === 'CRITICAL' ? 0xef4444 : (dynStatus === 'WARNING' ? 0xf59e0b : 0x34d399));
+        }
+
+        if (!this.hoverCardEl) return;
+        const badgeCls = dynStatus === 'CRITICAL' ? 'bg-danger' : (dynStatus === 'WARNING' ? 'bg-warning text-dark' : 'bg-success');
+        const fillBarCls = (ht.fill_pct || 0) >= 95 ? 'bg-danger' : ((ht.fill_pct || 0) >= 80 ? 'bg-warning' : 'bg-success');
+        const hasVol = ht.volume_held_l !== undefined;
+
+        this.hoverCardEl.className = `twin-hover-card ${dynStatus === 'CRITICAL' ? 'hover-crit' : (dynStatus === 'WARNING' ? 'hover-warn' : '')}`;
+        this.hoverCardEl.innerHTML = `
+            <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="font-mono fw-bold text-brand">${esc(node.tag)}</span>
+                <span class="badge ${badgeCls}" style="font-size:0.62rem;">${esc(dynStatus)}</span>
+            </div>
+            <div class="fw-bold text-white mb-1">${esc(node.title)}</div>
+            <div class="font-mono text-secondary-light mb-2" style="font-size:0.66rem;">${esc(ht.equipment_state || node.stage)}</div>
+            ${hasVol ? `
+                <div class="d-flex justify-content-between font-mono mb-1">
+                    <span class="text-secondary-light">Sludge Held:</span>
+                    <strong class="text-white">${Number(ht.volume_held_l).toLocaleString()} L (${ht.fill_pct}%)</strong>
+                </div>
+                <div class="progress mb-2" style="height:4px; background:#1e293b;">
+                    <div class="progress-bar ${fillBarCls}" style="width:${Math.min(100, ht.fill_pct || 0)}%;"></div>
+                </div>
+                <div class="d-flex justify-content-between font-mono">
+                    <span class="text-secondary-light">Intake Rate:</span>
+                    <strong class="text-info">${Number(ht.intake_l_hr || 0).toLocaleString()} L/hr</strong>
+                </div>
+                <div class="d-flex justify-content-between font-mono">
+                    <span class="text-secondary-light">Outtake Rate:</span>
+                    <strong class="text-brand">${Number(ht.outtake_l_hr || 0).toLocaleString()} L/hr</strong>
+                </div>
+                <div class="d-flex justify-content-between font-mono mb-1">
+                    <span class="text-secondary-light">Solids Conc.:</span>
+                    <strong class="text-white">${esc(ht.solids_pct)}% TS/DS</strong>
+                </div>
+            ` : ''}
+            ${ht.alert_note ? `<div class="mt-1 pt-1 border-top border-secondary border-opacity-25 text-secondary-light" style="font-size:0.67rem;">${esc(ht.alert_note)}</div>` : ''}
+        `;
+
+        const cardW = 282, cardH = 210;
+        const left = Math.min(Math.max(10, px + 18), Math.max(10, stageW - cardW));
+        const top = Math.min(Math.max(10, py + 14), Math.max(10, stageH - cardH));
+        this.hoverCardEl.style.left = `${left}px`;
+        this.hoverCardEl.style.top = `${top}px`;
+        this.hoverCardEl.style.display = 'block';
     }
 
     _animate() {
@@ -1244,23 +1563,27 @@ export class SludgeWisePlantTwin3D {
             }
         }
 
-        // Mechanical Equipment Kinematics (halted cleanly during Grid Blackout)
+        // Mechanical Equipment Kinematics (respects Grid Blackout & Individual Unit Faults)
         if (!this.activePowerOutage) {
             if (this.barRake) this.barRake.position.y = ((elapsed * 0.7) % 2.2) - 1.1;
-            if (this.flashImpeller) this.flashImpeller.rotation.y = elapsed * 14.0;
-            if (this.flocPaddle) this.flocPaddle.rotation.y = elapsed * 1.4;
-            if (this.clarifierBridge) this.clarifierBridge.rotation.y = elapsed * 0.22;
-            if (this.thickenerRake) this.thickenerRake.rotation.y = -elapsed * 0.18;
+            if (!this.activeMixerFailed) {
+                if (this.flashImpeller) this.flashImpeller.rotation.y = elapsed * 14.0;
+                if (this.flocPaddle) this.flocPaddle.rotation.y = elapsed * 1.4;
+            }
+            if (this.clarifierBridge && !this.activeClarifierFailed) this.clarifierBridge.rotation.y = elapsed * 0.22;
+            if (this.thickenerRake && !this.activeThickenerFailed) this.thickenerRake.rotation.y = -elapsed * 0.18;
             if (this.craneBridge) this.craneBridge.position.x = Math.sin(elapsed * 0.35) * 3.2;
 
-            (this.pressMovingParts || []).forEach(part => {
-                if (part.mode === 'spin') {
-                    part.mesh.rotation.x = elapsed * 7.0;
-                } else if (part.mode === 'squeeze') {
-                    const sq = Math.sin(elapsed * 1.6) * 0.055 * (part.idx - 6.5);
-                    part.mesh.position.x = part.baseX - sq;
-                }
-            });
+            if (!this.activePressFailed) {
+                (this.pressMovingParts || []).forEach(part => {
+                    if (part.mode === 'spin') {
+                        part.mesh.rotation.x = elapsed * 7.0;
+                    } else if (part.mode === 'squeeze') {
+                        const sq = Math.sin(elapsed * 1.6) * 0.055 * (part.idx - 6.5);
+                        part.mesh.position.x = part.baseX - sq;
+                    }
+                });
+            }
         }
 
         // Dynamic Rising 3D Floodwater Surface & Ripples
@@ -1294,7 +1617,7 @@ export class SludgeWisePlantTwin3D {
             }
         }
         const kf = (this.data?.keyframes || [])[this.currentFrameIdx] || {};
-        const anyCritical = (kf.disturbed_h2s_ppm || 0) >= 100 || this.targetFloodLevel >= 0.4 || this.activePowerOutage || this.activePipeBurst || this.activeThermalFire;
+        const anyCritical = (kf.disturbed_h2s_ppm || 0) >= 100 || this.targetFloodLevel >= 0.4 || this.activePowerOutage || this.activePipeBurst || this.activeThermalFire || this.activeOverloaded || this.activeMixerFailed || this.activePolymerFailed;
         if (this.hazardBeaconMat) {
             if (anyCritical) {
                 const strobe = 0.45 + 0.55 * Math.abs(Math.sin(elapsed * 6.5));
@@ -1315,20 +1638,21 @@ export class SludgeWisePlantTwin3D {
             }
         }
 
-        // Pipe & Conveyor Flow Sprites + EQ Bubbles (halted during Power Blackout)
+        // Pipe & Conveyor Flow Sprites + EQ Bubbles (halted during Power Blackout; speed scales with flow_mult)
         if (this.flowPoints && !this.activePowerOutage) {
             const pArr = this.flowPoints.geometry.attributes.position.array;
             const vTmp = new THREE.Vector3();
+            const speedMult = Math.max(0.35, Math.min(3.5, this.activeFlowMult || 1.0));
             this.flowParticles.forEach((fp, i) => {
-                fp.t = (fp.t + dt * (fp.kind === 'bubble' ? 0.55 : 0.34)) % 1.0;
+                fp.t = (fp.t + dt * speedMult * (fp.kind === 'bubble' ? 0.55 : 0.34)) % 1.0;
                 if (fp.kind === 'sludge_pipe' && this.sludgeCurve1 && this.sludgeCurve2) {
                     const curve = (i % 2 === 0) ? this.sludgeCurve1 : this.sludgeCurve2;
                     curve.getPointAt(fp.t, vTmp);
                     pArr[i * 3] = vTmp.x; pArr[i * 3 + 1] = vTmp.y; pArr[i * 3 + 2] = vTmp.z;
-                } else if (fp.kind === 'filtrate_pipe' && this.filtrateCurve) {
+                } else if (fp.kind === 'filtrate_pipe' && this.filtrateCurve && !this.activePressFailed) {
                     this.filtrateCurve.getPointAt(fp.t, vTmp);
                     pArr[i * 3] = vTmp.x; pArr[i * 3 + 1] = vTmp.y; pArr[i * 3 + 2] = vTmp.z;
-                } else if (fp.kind === 'conveyor_cake') {
+                } else if (fp.kind === 'conveyor_cake' && !this.activePressFailed) {
                     // Mezzanine conveyor (10.8 -> 24.5)
                     pArr[i * 3] = 9.5 + fp.t * 14.5;
                     pArr[i * 3 + 1] = 1.4 + fp.t * 2.3;
@@ -1388,6 +1712,22 @@ export class SludgeWisePlantTwin3D {
             });
             this.firePoints.geometry.attributes.position.needsUpdate = true;
             if (this.fireLight) this.fireLight.intensity = 4.0 + Math.sin(elapsed * 18.0) * 1.8;
+        }
+
+        // Hydraulic Capacity Overload Rim Overflow Foam Spray
+        if (this.overloadSprayPoints && this.overloadSprayMat && this.overloadSprayMat.opacity > 0.01) {
+            const oArr = this.overloadSprayPoints.geometry.attributes.position.array;
+            this.overloadSeeds.forEach((s, i) => {
+                const life = (s.phase + elapsed * 0.95) % 1.0;
+                oArr[i * 3] = s.ox + s.nx * life * 1.15;
+                oArr[i * 3 + 1] = Math.max(0.2, s.topY - 3.1 * life * life);
+                oArr[i * 3 + 2] = s.oz + s.nz * life * 1.15;
+            });
+            this.overloadSprayPoints.geometry.attributes.position.needsUpdate = true;
+        }
+
+        if (this.hoverRing && this.hoverRing.visible) {
+            this.hoverRingMat.opacity = 0.55 + 0.35 * Math.sin(elapsed * 5.0);
         }
 
         this.controls.update();

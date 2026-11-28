@@ -55,6 +55,9 @@
                 </div>
 
                 <div class="d-flex flex-wrap align-items-center gap-1">
+                    <button type="button" class="twin-cam-chip active" id="btnToggleHoverInfo" title="Show Live Tank Liters, Flow & Equipment Telemetry on Hover">
+                        <i class="bi bi-cursor me-1"></i>Hover Info
+                    </button>
                     <button type="button" class="twin-cam-chip active" id="btnToggleLabels" title="Toggle 3D Equipment Callout Tags">
                         <i class="bi bi-tag me-1"></i>Tags
                     </button>
@@ -90,10 +93,11 @@
                 </div>
             </div>
 
-            <!-- 3. 100% Unobstructed 3D WebGL Canvas + Crisp Projected Equipment Tags -->
+            <!-- 3. 100% Unobstructed 3D WebGL Canvas + Crisp Projected Equipment Tags & Hover Telemetry -->
             <div class="twin-stage">
                 <div id="threeTwinCanvas" class="w-100 h-100"></div>
                 <div id="twinPinLayer" class="twin-pin-layer"></div>
+                <div id="twinHoverCard" class="twin-hover-card" style="display: none;"></div>
             </div>
 
             <!-- 4. Docked Bottom Time-Machine & NVIDIA NIM Scenario Bar (Outside Canvas — Zero Occlusion!) -->
@@ -166,10 +170,18 @@
                             </span>
                             <input type="text" id="nimWhatIfInput" class="form-control form-control-sm border-0 text-white"
                                    style="background:#131d31; color:#f8fafc;"
-                                   placeholder="Try: 'What if a flood hits the plant?', 'Grid blackout', or 'Sludge pipe burst'">
+                                   placeholder="Try: '20% more sludge', '300% sludge intake', 'mixer stopped', or 'flood'">
                             <button class="btn btn-brand btn-sm" type="button" id="btnRunNimWhatIf">
                                 Simulate in 3D
                             </button>
+                        </div>
+                        <div class="d-flex flex-wrap align-items-center gap-1 mt-2">
+                            <span class="text-xxs font-mono text-secondary-light me-1">TRY:</span>
+                            <button type="button" class="twin-cam-chip whatif-chip" data-prompt="What if we get 20% more sludge?">+20% Sludge</button>
+                            <button type="button" class="twin-cam-chip whatif-chip" data-prompt="What if we get 300% of the sludge intake?">300% Intake Surge</button>
+                            <button type="button" class="twin-cam-chip whatif-chip" data-prompt="What if the mixer stopped working?">Mixer Stopped</button>
+                            <button type="button" class="twin-cam-chip whatif-chip" data-prompt="What if polymer dosing pump fails?">Polymer Fail</button>
+                            <button type="button" class="twin-cam-chip whatif-chip" data-prompt="What if a flood hits the plant?">River Flood</button>
                         </div>
                     </div>
                 </div>
@@ -226,6 +238,50 @@
     </div>
 </div>
 
+<!-- 3D Consequence Prediction & Remediation Plan (Dynamic What Will Happen & How to Fix It) -->
+<div class="card mb-3 border-start border-4 {% if twin_state.impact_report.severity == 'CRITICAL' %}border-danger{% elif twin_state.impact_report.severity == 'WARNING' %}border-warning{% else %}border-success{% endif %}" id="twinImpactCard">
+    <div class="card-header bg-white py-2 px-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-cpu-fill text-brand"></i>
+            <span class="fw-bold text-dark text-sm" id="impactHeadline">{{ twin_state.impact_report.headline }}</span>
+            <span class="badge {% if twin_state.impact_report.severity == 'CRITICAL' %}bg-danger{% elif twin_state.impact_report.severity == 'WARNING' %}bg-warning text-dark{% else %}bg-success{% endif %} text-xxs" id="impactSeverityBadge">
+                {{ twin_state.impact_report.severity }}
+            </span>
+        </div>
+        <div class="font-mono text-xxs text-muted" id="impactLoadMeta">
+            Hydraulic Load: <strong>{{ twin_state.design_limits.hydraulic_load_pct }}%</strong> ({{ "{:,.0f}".format(twin_state.design_limits.effective_flow_m3_day) }} / {{ "{:,.0f}".format(twin_state.design_limits.design_flow_m3_day) }} m³/d)
+        </div>
+    </div>
+    <div class="card-body py-3 px-3">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <div class="p-3 rounded-2 bg-light border h-100">
+                    <div class="text-xxs fw-bold text-uppercase text-danger mb-2">
+                        <i class="bi bi-exclamation-triangle-fill me-1"></i>What Will Happen (3D Physics Consequence Prediction)
+                    </div>
+                    <ul class="mb-0 ps-3 text-xs text-dark" id="impactHappenList">
+                        {% for item in twin_state.impact_report.what_will_happen %}
+                        <li class="mb-1">{{ item }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="p-3 rounded-2 bg-light border h-100">
+                    <div class="text-xxs fw-bold text-uppercase text-success mb-2">
+                        <i class="bi bi-wrench-adjustable-circle-fill me-1"></i>How to Fix It (Actionable Engineering Remediation)
+                    </div>
+                    <ul class="mb-0 ps-3 text-xs text-dark" id="impactFixList">
+                        {% for step in twin_state.impact_report.how_to_fix %}
+                        <li class="mb-1">{{ step }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Verified Storage Infrastructure Table Synced to Active Time-Machine Horizon -->
 <div class="card mb-3">
     <div class="card-header d-flex justify-content-between align-items-center">
@@ -260,9 +316,11 @@ import { SludgeWisePlantTwin3D } from "{{ url_for('static', filename='js/plant_t
 
 const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
 let currentState = {{ twin_state | tojson }};
+let selectedNodeId = 'dewatering_press';
 
 function renderFaceplate(node) {
     if (!node) return;
+    selectedNodeId = node.node_id || selectedNodeId;
     document.getElementById('fpTitle').textContent = node.title;
     document.getElementById('fpStage').textContent = node.stage;
     const st = document.getElementById('fpStatus');
@@ -275,11 +333,39 @@ function renderFaceplate(node) {
     document.getElementById('fpSopHint').innerHTML = `<strong class="text-dark d-block mb-1">Process Engineering Note</strong>${node.sop_hint || ''}`;
 }
 
+function renderImpactPanel(state) {
+    const rep = state?.impact_report || {};
+    const lim = state?.design_limits || {};
+    const card = document.getElementById('twinImpactCard');
+    if (!card) return;
+
+    const sev = rep.severity || 'HEALTHY';
+    card.className = `card mb-3 border-start border-4 border-${sev === 'CRITICAL' ? 'danger' : (sev === 'WARNING' ? 'warning' : 'success')}`;
+    document.getElementById('impactHeadline').textContent = rep.headline || 'Plant Status Updated';
+    const sevBadge = document.getElementById('impactSeverityBadge');
+    sevBadge.textContent = sev;
+    sevBadge.className = `badge text-xxs bg-${sev === 'CRITICAL' ? 'danger' : (sev === 'WARNING' ? 'warning text-dark' : 'success')}`;
+
+    document.getElementById('impactLoadMeta').innerHTML =
+        `Hydraulic Load: <strong>${lim.hydraulic_load_pct ?? 0}%</strong> (${Number(lim.effective_flow_m3_day || 0).toLocaleString('en-IN')} / ${Number(lim.design_flow_m3_day || 0).toLocaleString('en-IN')} m³/d)`;
+
+    const esc = (s) => String(s || '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    document.getElementById('impactHappenList').innerHTML = (rep.what_will_happen || []).map(x => `<li class="mb-1">${esc(x)}</li>`).join('');
+    document.getElementById('impactFixList').innerHTML = (rep.how_to_fix || []).map(x => `<li class="mb-1">${esc(x)}</li>`).join('');
+
+    // Auto-refresh active right-hand faceplate with the newly computed NIM numbers
+    const matching = (state.equipment_nodes || []).find(n => n.node_id === selectedNodeId)
+        || (state.equipment_nodes || []).find(n => n.status === 'CRITICAL')
+        || (state.equipment_nodes || [])[6];
+    if (matching) renderFaceplate(matching);
+}
+
 const twin = new SludgeWisePlantTwin3D(
     document.getElementById('threeTwinCanvas'),
     document.getElementById('twinPinLayer'),
     currentState,
-    renderFaceplate
+    renderFaceplate,
+    document.getElementById('twinHoverCard')
 );
 
 function syncHudToFrame(idx) {
@@ -301,8 +387,13 @@ function syncHudToFrame(idx) {
     const hazardPill = document.getElementById('hudHazardPill');
     if (hazardPill) {
         const flags = [];
+        if (kf.is_overloaded) flags.push(`CAPACITY ${kf.hydraulic_load_pct}%`);
         if ((kf.flood_level_m || 0) >= 0.4) flags.push(`FLOOD +${Number(kf.flood_level_m).toFixed(2)}m`);
         if (kf.power_outage) flags.push('GRID BLACKOUT');
+        if (kf.mixer_failed && !kf.power_outage) flags.push('MIXER STOPPED');
+        if (kf.clarifier_failed && !kf.power_outage) flags.push('CLARIFIER FAULT');
+        if (kf.polymer_failed && !kf.power_outage) flags.push('POLYMER FAULT');
+        if (kf.press_failed && !kf.power_outage) flags.push('PRESS HALTED');
         if (kf.pipe_burst) flags.push('PIPE RUPTURE');
         if (kf.thermal_fire) flags.push('HTC FIRE');
         if ((kf.disturbed_h2s_ppm || 0) >= 100) flags.push('IDLH H₂S');
@@ -313,7 +404,7 @@ function syncHudToFrame(idx) {
             hazardPill.textContent = (kf.rain_intensity || 0) > 0.3 ? 'STORM ALERT' : 'ELEVATED H₂S';
             hazardPill.className = 'badge badge-wrap bg-warning text-dark font-mono text-xxs';
         } else {
-            hazardPill.textContent = 'NOMINAL OPS';
+            hazardPill.textContent = `NOMINAL (${kf.hydraulic_load_pct || 80}% LOAD)`;
             hazardPill.className = 'badge bg-success-subtle text-success border font-mono text-xxs';
         }
     }
@@ -373,6 +464,11 @@ document.querySelectorAll('.cam-btn').forEach(btn => {
     });
 });
 
+document.getElementById('btnToggleHoverInfo').addEventListener('click', (e) => {
+    e.currentTarget.classList.toggle('active');
+    twin.setHoverInfoEnabled(e.currentTarget.classList.contains('active'));
+});
+
 document.getElementById('btnToggleLabels').addEventListener('click', (e) => {
     e.currentTarget.classList.toggle('active');
     twin.setLabelsVisible(e.currentTarget.classList.contains('active'));
@@ -405,12 +501,13 @@ document.querySelectorAll('.scen-btn').forEach(btn => {
         const jumpIdx = scenKey === 'live_bau' ? 0 : 3;
         twin.setTimeFrameIndex(jumpIdx);
         syncHudToFrame(jumpIdx);
+        renderImpactPanel(currentState);
     });
 });
 
-document.getElementById('btnRunNimWhatIf').addEventListener('click', async () => {
+async function runNimWhatIf(promptText) {
     const btn = document.getElementById('btnRunNimWhatIf');
-    const prompt = document.getElementById('nimWhatIfInput').value.trim();
+    const prompt = (promptText !== undefined ? promptText : document.getElementById('nimWhatIfInput').value).trim();
     const orig = btn.innerHTML;
     btn.disabled = true;
     btn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span>Simulating...`;
@@ -424,6 +521,7 @@ document.getElementById('btnRunNimWhatIf').addEventListener('click', async () =>
         twin.rebuildFromData(currentState);
         twin.setTimeFrameIndex(3);
         syncHudToFrame(3);
+        renderImpactPanel(currentState);
         window.showSludgeToast(`3D Plant updated (${currentState.scenario.nim_model})`, 'success');
     } catch (err) {
         window.showSludgeToast('Simulation error: ' + err.message, 'danger');
@@ -431,6 +529,15 @@ document.getElementById('btnRunNimWhatIf').addEventListener('click', async () =>
         btn.disabled = false;
         btn.innerHTML = orig;
     }
+}
+
+document.getElementById('btnRunNimWhatIf').addEventListener('click', () => runNimWhatIf());
+document.querySelectorAll('.whatif-chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const p = btn.dataset.prompt || '';
+        document.getElementById('nimWhatIfInput').value = p;
+        runNimWhatIf(p);
+    });
 });
 </script>
 {% endblock %}
